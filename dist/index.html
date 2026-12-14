@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16110e">
+<meta name="description" content="A 3D puzzle-box mystery in ten chapters. Open a watchmaker’s locked boxes and follow the trail he left inside.">
+<title>The Watchmaker’s Riddle</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="interface.css">
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="sigil" viewBox="0 0 32 32"><circle cx="16" cy="17" r="11"/><path d="M16 10v7l4 2m-6-15h4m-2 0v2m-8 11h1m14 0h1m-8 7v1"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4m12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4m12 0 4 4m0-4-4 4"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6Zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
+<symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><path d="m11 11 8 8m-2-2 2-2m-5-1 2-2"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3h.01"/><circle cx="12" cy="12" r="9"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M5 10a7 7 0 1 1 1 7m-1-12v5h5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="sidebar" viewBox="0 0 24 24"><path d="M4 20c4-5 10-10 14-14M7 17Q4 6 21 3q0 7-4 9l-4 1 1 2-7 2Z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14M5 8l4 1m6 0 4-1M5 11l4 1m6 0 4-1"/></symbol>
+</defs></svg>
+<div id="workshop">
+  <header class="topbar">
+    <div class="brand"><svg aria-hidden="true"><use href="#sigil"/></svg><h1>The Watchmaker’s Riddle</h1></div>
+    <div class="top-actions">
+      <button id="sidebar-toggle" class="journal-button" aria-controls="case-notes" aria-expanded="true" aria-label="Hide case notes" title="Hide case notes"><svg><use href="#sidebar"/></svg><span>Notes</span></button>
+      <button id="journal" class="journal-button" title="Chapter journal" aria-label="Chapter journal"><svg><use href="#note"/></svg><span>Journal</span></button>
+      <button id="audio" class="icon-button" aria-label="Unmute sound" title="Unmute sound"><svg><use href="#muted"/></svg></button>
+      <button id="fullscreen" class="icon-button" aria-label="Fullscreen" title="Fullscreen"><svg><use href="#full"/></svg></button>
+    </div>
+  </header>
+  <main class="game">
+    <aside id="case-notes" class="ledger" aria-labelledby="chapter-title">
+      <div class="ledger-entry">
+        <p id="chapter-count" class="eyebrow">Box I</p>
+        <h2 id="chapter-title">The Green Stone</h2>
+        <svg class="flourish" aria-hidden="true" viewBox="0 0 170 20">
+          <path d="M1 10Q31 9 56 10C80 13 74 1 68 5S75 17 85 10C95 3 102 1 102 6S89 14 84 10C74 3 68 1 68 6S80 15 85 10C95 3 102 3 102 6S101 13 114 10L169 10"/>
+          <path d="M85 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor"/>
+        </svg>
+        <p id="arrival"></p>
+        <button id="letter" class="bench-note" aria-label="Read the watchmaker’s note">
+          <img alt="" src="materials/letter.webp" draggable="false">
+          <span id="note-label">A note tied to the parcel</span>
+        </button>
+      </div>
+      <div class="workshop-sketch" aria-hidden="true"></div>
+    </aside>
+    <section id="stage" aria-label="Workbench">
+      <div class="room"></div><div class="shade"></div>
+      <div class="playfield" role="region" aria-label="Interactive 3D walnut puzzle box" aria-describedby="camera-keys" tabindex="0">
+        <canvas id="scene" aria-hidden="true"></canvas>
+      </div>
+      <div class="film"></div>
+      <p class="sr-only" id="camera-keys">Use the arrow keys to look around. Press 1 for front, 2 for right, 3 for back, 4 for top, or Home for the workbench. Use plus and minus to zoom.</p>
+      <p class="sr-only" id="status" role="status"></p>
+    </section>
+  </main>
+  <footer class="bottombar">
+    <div class="inventory">
+      <span class="inventory-label">ON THE BENCH</span>
+      <span id="bench-key" class="slot"><svg><use href="#key"/></svg><span>Brass key</span></span>
+    </div>
+    <div class="utility">
+      <button id="hint" aria-label="Hint" title="Hint"><svg><use href="#help"/></svg><span>Hint</span></button>
+      <button id="restart" class="icon-button" aria-label="Restart" title="Restart"><svg><use href="#reset"/></svg></button>
+    </div>
+  </footer>
+</div>
+<dialog id="panel" aria-labelledby="panel-title"><form method="dialog"><button class="icon-button close" aria-label="Close"><svg><use href="#close"/></svg></button></form><p id="panel-kicker" class="eyebrow"></p><h2 id="panel-title"></h2><div id="panel-text"></div><div id="panel-actions"></div></dialog>
+<script type="module" src="game.js"></script>
+</body></html>
