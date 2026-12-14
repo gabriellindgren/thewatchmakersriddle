@@ -1,3 +1,4 @@
+import {createEffects} from './effects.js';
 import {createScore} from './music.js';
 import {createPinchTracker} from './pinch.js';
 import {cases,playMechanism} from './mechanisms.js';
@@ -22,10 +23,15 @@ let view=state.open?'open':'overview';
 let feedback='';
 let hintCounts=[0,0,0];
 let audio=null;
-let ambient=null;
+let effects;
+const sound=(...args)=>effects?.play(...args);
 let updateScore;
-const syncMusic=()=>updateScore?.(campaign.current,!muted&&!document.hidden);
-document.addEventListener('visibilitychange',syncMusic);
+function syncAudio(){
+  const enabled=!muted&&!document.hidden;
+  effects?.setEnabled(enabled);
+  updateScore?.(campaign.current,enabled);
+}
+document.addEventListener('visibilitychange',syncAudio);
 let muted=true;
 let keyBusy=false;
 let insertedAt=0;
@@ -75,13 +81,25 @@ function useMechanism(index){
   if(!message)return;
   feedback=message;
   if(recipe.type==='whistle')bellowsSound(index===1);
-  else clickSound(115+index*43);
+  const {type}=recipe, {entered,open,values}=state.mechanism;
+  const rejected=!open&&(
+    (['route','whistle'].includes(type)||type==='cipher'&&index>0)&&!entered.length||
+    type==='crank'&&index===3&&values[0]!==3||
+    type==='pins'&&index===3||
+    ['ticket','clock'].includes(type)&&index===2
+  );
+  if(rejected)sound('mechanism-fail',type==='whistle'?.38:0);
+  else if(type!=='whistle'){
+    const turns=['ticket','clock','mirror'].includes(type)||type==='cipher'&&index===0||type==='crank'&&index===3;
+    sound(turns?'dial-turn':'slider');
+  }
   if(state.mechanism.open){
     state.open=true;state.key=true;state.seal=3;
     const next=campaign.current+1;
     if(next===campaign.levels.length&&next<chapters.length)campaign.levels.push(campaignRules.newPuzzle());
     feedback='';
-    chime(true);
+    sound('lid-open');
+    sound('discovery',1.65);
   }
   save();
 }
@@ -109,20 +127,20 @@ function switchView(next){
 function turnDial(i){
   if(!campaignRules.dial(state,chapter,i))return;
   feedback='Dial '+(i+1)+' · '+names[state.dials[i]];
-  clickSound(155+i*29);
+  sound('dial-turn');
   if(state.seal===1){
     feedback='The dials click into place.';
-    chime();
+    sound('dial-unlock',.12);
   }
   save();
 }
 function drawerReleased(){
   feedback='The drawer opens.';
-  chime();
+  sound('drawer-open');
 }
-function moveSlider(index){
+function moveSlider(index,previewed=false){
   if(index===state.slide||!campaignRules.move(state,chapter,index))return;
-  clickSound(108+state.slide*32);
+  if(!previewed)sound('slider');
   feedback='Catch at '+notches[index]+'.';
   if(state.seal===2)drawerReleased();
   save();
@@ -130,7 +148,7 @@ function moveSlider(index){
 function takeKey(){
   if(!campaignRules.takeKey(state))return;
   feedback='Brass key collected.';
-  clickSound(410);
+  sound('key-pickup');
   save();
 }
 function openBox(direction){
@@ -139,7 +157,7 @@ function openBox(direction){
     state.inserted=true;
     feedback='Key inserted.';
     insertedAt=performance.now();
-    clickSound(420);
+    sound('key-insert');
     save();
     return;
   }
@@ -151,7 +169,7 @@ function openBox(direction){
     return;
   }
   const turning={...state,turning:true};
-  clickSound(180);
+  sound('key-turn');
   syncBox(turning);
   setTimeout(()=>{
     keyBusy=false;
@@ -166,9 +184,10 @@ function finishTurn(direction){
     const next=campaign.current+1;
     if(next===campaign.levels.length&&next<chapters.length)campaign.levels.push(campaignRules.newPuzzle());
     feedback='';
-    chime(true);
+    sound('lid-open');
+    sound('discovery',1.65);
   }else{
-    clickSound(result==='miss'?79:275);
+    if(result==='miss')sound('mechanism-fail');
     feedback=result==='miss'?'The key springs back to its starting position.':'The key catches.';
   }
   save();
@@ -197,7 +216,11 @@ function chapterIntro(){
     button('Back to the box',()=>dialog.close(),{secondary:true})
   ],'paper');
 }
+dialog.addEventListener('close',()=>{
+  if(dialog.dataset.kind==='letter')sound('letter-close');
+});
 function letter(){
+  sound('letter-open');
   displayPanel('',caseDetails[campaign.current].note,[
     ['My dear,','salutation'],
     [recipe?.note??chapter.note,'hand'],
@@ -226,7 +249,7 @@ function ending(){
 function loadChapter(index,showStory=false){
   if(!campaignRules.chooseChapter(campaign,index))return;
   if(dialog.open)dialog.close();
-  syncMusic();
+  syncAudio();
   state=campaign.levels[index];
   chapter=chapters[index];
   recipe=cases[index];
@@ -304,29 +327,6 @@ function restart(){
     save();
   })),button('Keep playing',()=>dialog.close(),{secondary:true})]);
 }
-let clickImpulse=null;
-let clock=null;
-function clickSound(frequency=240,volume=1){
-  if(muted||!audio||!clickImpulse)return;
-  const t=audio.currentTime;
-  const strike=audio.createBufferSource(), tone=audio.createOscillator();
-  const resonator=audio.createBiquadFilter(), level=audio.createGain(), ring=audio.createGain();
-  strike.buffer=clickImpulse;
-  resonator.type='bandpass';resonator.frequency.value=frequency*7;resonator.Q.value=.75;
-  tone.type='sine';tone.frequency.value=frequency*4.8;
-  level.gain.setValueAtTime(.32*volume,t);
-  level.gain.exponentialRampToValueAtTime(.0008,t+.10);
-  ring.gain.setValueAtTime(.045*volume,t);
-  ring.gain.exponentialRampToValueAtTime(.0008,t+.125);
-  strike.connect(resonator).connect(level).connect(audio.destination);
-  tone.connect(ring).connect(audio.destination);
-  strike.start(t);tone.start(t);tone.stop(t+.13);
-}
-function chime(done=false){
-  if(muted)return;
-  const catchSounds=done?[[0,84],[100,156],[205,69]]:[[0,124],[74,87]];
-  catchSounds.forEach(([delay,pitch])=>setTimeout(()=>clickSound(pitch,.85),delay));
-}
 async function toggleSound(){
   if(!audio){
     const Audio=window.AudioContext||window.webkitAudioContext;
@@ -336,41 +336,15 @@ async function toggleSound(){
     }
     audio=new Audio();
     updateScore=createScore(audio);
-    clickImpulse=audio.createBuffer(1,Math.floor(audio.sampleRate*.12),audio.sampleRate);
-    const impulse=clickImpulse.getChannelData(0);
-    for(let i=0;i<impulse.length;i++){
-      const time=i/audio.sampleRate;
-      const response=Math.exp(-time*140)+.21*Math.exp(-Math.abs(time-.014)*360);
-      impulse[i]=(Math.random()*2-1)*response;
-    }
-    const length=audio.sampleRate*3;
-    const buffer=audio.createBuffer(1,length,audio.sampleRate);
-    const channel=buffer.getChannelData(0);
-    let sample=0;
-    for(let i=0;i<length;i++){
-      sample=(sample+(Math.random()*2-1)*.025)/1.025;
-      channel[i]=sample*2.7;
-    }
-    const source=audio.createBufferSource(),filter=audio.createBiquadFilter();
-    ambient=audio.createGain();
-    filter.type='lowpass';filter.frequency.value=310;ambient.gain.value=0;
-    source.buffer=buffer;source.loop=true;
-    source.connect(filter).connect(ambient).connect(audio.destination);source.start();
+    effects=createEffects(audio);
   }
   muted=!muted;
   const resume=audio.resume();
-  syncMusic();
-  try{await resume}catch{muted=true;syncMusic()}
-  ambient.gain.setTargetAtTime(muted?0:.035,audio.currentTime,.12);
+  syncAudio();
+  try{await resume}catch{muted=true;syncAudio()}
   $('#audio').innerHTML=icon(muted?'muted':'sound');
   $('#audio').title=muted?'Unmute sound':'Mute sound';
   $('#audio').setAttribute('aria-label',$('#audio').title);
-  clearInterval(clock);
-  if(!muted){
-    clickSound(220,.65);
-    let beats=0;
-    clock=setInterval(()=>clickSound(beats++%2?175:205,.21),995);
-  }
 }
 function canUse(hit){
   if(!hit)return false;
@@ -440,7 +414,7 @@ canvas.addEventListener('pointermove',event=>{
       if(closest!==drag.notch){
         drag.notch=closest;
         previewSlider(closest);
-        clickSound(108+closest*32,.42);
+        sound('slider',0,.6);
       }
     }else if(!drag.wheel){
       orbitView(event.clientX-drag.x,event.clientY-drag.y);
@@ -456,7 +430,7 @@ canvas.addEventListener('pointerup',event=>{
   if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
   if(consumed||!finished)return;
   if(!finished.moved)actOn(finished.hit);
-  else if(finished.rail)moveSlider(finished.notch);
+  else if(finished.rail)moveSlider(finished.notch,true);
   else if(finished.wheel)actOn(finished.hit);
 });
 function abandonPointer(event){
