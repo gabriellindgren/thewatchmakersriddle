@@ -1,0 +1,21 @@
+# The Watchmaker’s Riddle
+
+A browser puzzle game with ten mechanical boxes in a watchmaker’s workshop. Progress is stored locally in the browser.
+
+## Run
+
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Open http://127.0.0.1:8000/ in a browser with WebGL 2. Sound starts muted.
+
+The static files in `dist/` are the editable source. No build, package installation or external asset server is required.
+
+## Test
+
+Run `node campaign.test.mjs` with Node.js 22.12 or newer to check progression, saved state and mechanism hit detection.
+
+## Layout
+
+- `dist/index.html`, `game.js` and the stylesheets connect the controls, story and scene.
+- `dist/campaign.js`, `chapters.js` and `mechanisms.js` define the puzzles.
+- `dist/box.js`, `alternate-box.js` and `workshop.js` draw the scene with the bundled Three.js modules in `dist/vendor/`.
+- `dist/materials/`, `dist/workshop.webp` and `dist/type/` contain artwork and fonts. `tools/vale.py` is the optional font generation script.
+- `dist/music/` contains four chapter tracks. `dist/sounds/` contains the ambient recordings and interaction effects.
