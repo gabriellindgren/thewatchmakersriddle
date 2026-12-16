@@ -1,9 +1,9 @@
+import {setKeepsake} from './keepsakes.js';
 import {makeCandle} from './candle.js';
 import {drawDial} from './regulator.js';
-import {buildAlternate,mechanismIndex} from './alternate-box.js';
+import {buildAlternate} from './alternate-box.js';
 import {cases} from './mechanisms.js';
 import * as T from './vendor/three.module.min.js';
-import {createFallback} from './fallback.js';
 import {artifacts,caseDetails} from './chapters.js';
 import {makeWorkshopArt,roomPalette,workshopGeometry} from './workshop.js';
 
@@ -12,10 +12,10 @@ const tau = Math.PI * 2;
 const canvas = document.querySelector('#scene');
 const stage=document.querySelector('#stage');
 let renderer;
-let fallback;
+
 let alternate=null,activeRecipe=null;
 try {
-  const context = canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'default',preserveDrawingBuffer:true});
+  const context = canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'default',preserveDrawingBuffer:false});
   if(context)renderer = new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
 } catch {
   canvas.hidden = true;
@@ -30,7 +30,8 @@ const viewPositions = {
   overview:[.49,.34,12.5,1.30],
   front:[0,.16,10.85,1.40],
   right:[1.46,.42,11.3,1.26],
-  back:[Math.PI,.17,10.85,1.43],
+  back:[Math.PI,.62,11.8,1.05],
+  left:[-1.55,.62,11.8,1.05],
   top:[.13,1.13,10.85,1.23],
   open:[.43,.61,14.4,1.73]
 };
@@ -45,7 +46,7 @@ scene.add(lamp,new T.HemisphereLight(0x9ca5b0,0x2d1c14,.62));
 const spot = new T.DirectionalLight(0xffd0a1,.87);
 spot.position.set(-4,7,5);
 spot.castShadow=true;
-spot.shadow.mapSize.set(1024,1024);
+spot.shadow.mapSize.set(2048,2048);
 Object.assign(spot.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.5,far:23});
 spot.shadow.camera.updateProjectionMatrix();
 spot.shadow.normalBias=.023;
@@ -100,7 +101,8 @@ const wood = surface(1024,512,(c,w,h)=>{
     c.strokeStyle='#e7ae6b39';c.lineWidth=.6;c.beginPath();c.moveTo(x,y);c.lineTo(x+random()*54,y-4+random()*8);c.stroke();
   }
 });
-const workshopArt=await makeWorkshopArt(wood.image);
+const loadPrint=src=>new T.ImageLoader().loadAsync('materials/'+src+'.webp').catch(()=>null);
+const [workshopArt,veneer,portrait,papers,door]=await Promise.all([makeWorkshopArt(wood.image),loadPrint('veneer'),loadPrint('ida'),loadPrint('papers'),loadPrint('door')]);
 if(workshopArt.surfaceWood){
   const c=wood.image.getContext('2d');
   c.globalAlpha=.72;
@@ -271,7 +273,11 @@ function build(){
   block(root,0,1.25,1.345,4.42,1.63,.24,walnut);
   block(root,0,1.25,-1.345,4.42,1.63,.24,walnut);
   for(const sign of [-1,1]){
-    block(root,sign*2.114,1.24,0,.22,1.61,2.58,walnut);
+    if(sign>0)block(root,sign*2.114,1.24,0,.22,1.61,2.58,walnut);
+    else{
+      block(root,-2.114,1.63,0,.22,.85,2.58,walnut);
+      block(root,-2.114,.69,0,.22,.43,2.58,walnut);
+    }
     for(const depth of [-1,1]){
       block(root,sign*2.05,.08,depth*1.25,.44,.17,.43,bronze,.023);
       block(root,sign*2.12,1.25,depth*1.333,.25,1.64,.27,frame,.024);
@@ -281,6 +287,7 @@ function build(){
   const lining=block(root,0,.64,0,3.92,.025,2.43,felt);
   lining.visible=true;
   const inside=group(root,0,1.28,0);
+  cylinder(inside,0,-.334,0,.615,.575,darkwood).rotation.x=0;
   const relicBase=cylinder(inside,0,-.12,0,.68,.12,darkwood);relicBase.rotation.x=0;
   const holder=torus(inside,0,-.038,0,.53,.032,lightGold);holder.rotation.x=Math.PI/2;
   parts.relic=group(inside,0,.08,0);
@@ -294,6 +301,7 @@ function build(){
   const left=group(root,-2.237,0,0,-Math.PI/2);
   parts.cornerFittings=[];
   for (const [side,w] of [[front,4.4],[right,2.8],[back,4.4],[left,2.8]]){
+    if(side===left)continue;
     block(side,0,1.245,-.009,w-.39,1.33,.047,frame);
     block(side,0,1.25,.017,w-.54,1.19,.041,burl);
     border(side,1.25,.047,w-.64,1.105);
@@ -349,10 +357,44 @@ function build(){
   border(back,1.28,.154,2.47,.74,lightGold);
   for(const x of [-1.23,1.23])for (const y of [.96,1.60])screw(back,x,y,.155,.043);
   parts.plaque=face(back,0,1.29,.157,2.27,.68,null);
-  face(left,0,1.25,.058,1.55,.85,displayTexture(410,225,(c)=>{
-    c.strokeStyle='#c9925fa2';c.lineWidth=3;c.beginPath();c.arc(205,109,66,0,tau);c.stroke();
-    engraving(c,'✧',205,111,118,'#bb8d58');
-  }));
+  // The left-hand tray carries four cast pieces from each dial engraving.
+  block(left,0,1.61,.03,2.58,.78,.11,frame);
+  block(left,0,.72,.03,2.58,.29,.11,frame);
+  const counters=group(left,0,0,0);
+  parts.countingTray=counters;
+  block(counters,0,.96,-.49,2.36,.09,1.20,darkwood);
+  block(counters,0,1.015,-.49,2.20,.027,1.08,felt);
+  plate(counters,0,1.058,.09,2.46,.31,.16,walnut);
+  border(counters,1.058,.18,2.28,.235,bronze);
+  const pull=torus(counters,0,1.055,.23,.087,.021,bronze);
+  pull.scale.x=1.5;
+  for(const x of [-1.14,1.14])block(counters,x,1.05,-.49,.085,.16,1.19,walnut);
+  for(const z of [-.31,-.62])block(counters,0,1.039,z,2.23,.035,.025,bronze);
+  const sun=new T.Shape(),moon=new T.Shape(),star=new T.Shape();
+  sun.absarc(0,0,.098,0,tau,false);
+  moon.absarc(0,0,.101,.79,5.49,false);
+  moon.quadraticCurveTo(-.076,0,.071,.072);
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4,r=i%2?.039:.125;
+    star[i?'lineTo':'moveTo'](Math.sin(angle)*r,Math.cos(angle)*r);
+  }
+  star.closePath();
+  const shapes=[sun,moon,star];
+  for(let row=0;row<shapes.length;row++){
+    const geometry=new T.ExtrudeGeometry(shapes[row],{depth:.034,bevelEnabled:true,bevelSize:.008,bevelThickness:.006,bevelSegments:2});
+    const z=-.165-row*.304;
+    for(let i=0;i<4;i++){
+      const x=(i-1.5)*.51;
+      const piece=mesh(geometry,[gilt,lightGold,bronze][row],counters,x,1.034,z);
+      piece.rotation.x=-Math.PI/2;
+      if(row===0){
+        const ring=torus(counters,x,1.077,z,.068,.011,lightGold);
+        ring.rotation.x=-Math.PI/2;
+        const center=cylinder(counters,x,1.077,z,.024,.016,lightGold,16);
+        center.rotation.x=0;
+      }
+    }
+  }
 
   const drawer=group(root,0,0,0);
   parts.drawer=drawer;
@@ -464,36 +506,23 @@ function build(){
 
 const visual={dials:[0,0,0],seal:0,slide:0,key:false,open:false,turn:0};
 let ready=false;
-let currentAppearance=null;
 let stopWebGL=null;
 
-function useFallback(){
-  if(fallback)return;
+const startup=document.querySelector('#startup');
+function showWebGLMessage(error){
   ready=false;
   stopWebGL?.();
-  fallback=createFallback(canvas,wood,metal,ornaments,workshopArt);
-  if(currentAppearance)fallback.theme(...currentAppearance);
-  fallback.update(visual,dialTurns);
-  stage.classList.add('orbit-room','fallback-room');
-  let lastWidth=0;
-  function paintFallback(){
-    requestAnimationFrame(paintFallback);
-    const width=fallback.scene.clientWidth;
-    const moved=cameraState.some((value,i)=>Math.abs(value-goal[i])>.0003);
-    if(!moved&&width===lastWidth)return;
-    lastWidth=width;
-    cameraState=moved?cameraState.map((n,i)=>T.MathUtils.lerp(n,goal[i],reduce?1:.14)):[...goal];
-    const [phi,elev,dist]=cameraState;
-    fallback.paint(phi,-elev,dist+(width<600?.70:.15));
-  }
-  requestAnimationFrame(paintFallback);
+  if(error)console.error('Workshop renderer failed',error);
+  startup.hidden=false;
+  startup.textContent=error?'The workshop could not be drawn. Reload to try again.':
+    'The workbench needs WebGL 2. Open the game in a browser with hardware acceleration enabled.';
 }
 
 function startWebGL(){
   renderer.setClearColor(0,0);
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.09;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
+
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   buildWorkshop();
@@ -509,12 +538,19 @@ function startWebGL(){
   let then=0;
   let frame=0;
   let visible=false;
-  let blankFrames=0;
+  let interrupted=false;
   function tick(now){
-    if(!ready)return;
+    if(!ready||interrupted)return;
     frame=requestAnimationFrame(tick);
     if(canvas.clientWidth<2||canvas.clientHeight<2)return;
     if(now-last<25)return;
+    try{
+      draw(now);
+    }catch(error){
+      showWebGLMessage(error);
+    }
+  }
+  function draw(now){
     const dt=Math.min(.1,(now-then)/1000);
     last=then=now;
     const a=reduce?1:1-Math.exp(-7*dt);
@@ -543,6 +579,7 @@ function startWebGL(){
     alternate?.tick(a*.78);
     parts.dials.forEach((wheel,i)=>wheel.rotation.z=T.MathUtils.lerp(wheel.rotation.z,dialTurns[i]*Math.PI/2,a));
     parts.slider.position.x=T.MathUtils.lerp(parts.slider.position.x,-.61+(sliderPreview??visual.slide)*.404,a);
+    parts.countingTray.position.z=T.MathUtils.lerp(parts.countingTray.position.z,visual.seal>=1?1.17:0,a*.69);
     parts.drawer.position.x=T.MathUtils.lerp(parts.drawer.position.x,visual.seal>=2?1.45:0,a*.73);
     parts.lid.rotation.x=T.MathUtils.lerp(parts.lid.rotation.x,visual.open?-1.31:0,a*.62);
     parts.key.visible=visual.seal>=2&&!visual.key;
@@ -550,46 +587,60 @@ function startWebGL(){
     parts.lockKey.position.z=T.MathUtils.lerp(parts.lockKey.position.z,visual.inserted?.15:1.04,a);
     const keyAngle=visual.turning||visual.open?-Math.PI/2:0;
     parts.lockKey.rotation.z=T.MathUtils.lerp(parts.lockKey.rotation.z,keyAngle,a);
-    parts.relic.rotation.y=reduce?.25:.24+Math.sin(now*.001)*.13;
+
     parts.innerLight.intensity=T.MathUtils.lerp(parts.innerLight.intensity,visual.open?5.8:0,a);
     parts.seal.material=visual.seal>0?glow:gilt;
     parts.flicker(reduce?0:now);
     lamp.intensity=reduce?24:24+Math.sin(now*.002)*.75+Math.sin(now*.0063)*.65;
-    try{
-      const gl=renderer.getContext();
-      if(gl.isContextLost()){useFallback();return}
-      renderer.render(scene,camera);
-      if(!visible){
-        const color=new Uint8Array(4);
-        gl.readPixels(Math.floor(gl.drawingBufferWidth/2),Math.floor(gl.drawingBufferHeight/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,color);
-        if(color[3]>0){
-          visible=true;
-          stage.classList.add('orbit-room');
-        }else if(++blankFrames>=2){
-          useFallback();
-        }
-      }
-    }catch{
-      useFallback();
+    if(renderer.getContext().isContextLost())return;
+    renderer.render(scene,camera);
+    if(!visible){
+      visible=true;
+      stage.classList.add('orbit-room');
+      startup.hidden=true;
     }
   }
-  const size=()=>renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+  function size(){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(interrupted||w<2||h<2)return;
+    const gl=renderer.getContext();
+    const edge=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+    const ratio=Math.min(2,Math.max(1.4,devicePixelRatio),Math.sqrt(5000000/(w*h)),edge/w,edge/h);
+    renderer.setDrawingBufferSize(w,h,ratio);
+  }
   const observer=new ResizeObserver(size);
-  const lost=(event)=>{event.preventDefault();useFallback()};
+  const lost=event=>{
+    event.preventDefault();
+    interrupted=true;
+    cancelAnimationFrame(frame);
+    startup.textContent='Restoring the workshop…';
+    startup.hidden=false;
+  };
+  // Three restores its internal resources first. Resume the existing scene
+  // so an interruption never changes the chapter or the camera.
+  const restored=()=>{
+    if(!ready||!interrupted)return;
+    interrupted=false;
+    visible=false;
+    size();
+    frame=requestAnimationFrame(tick);
+  };
   stopWebGL=()=>{
     cancelAnimationFrame(frame);
     observer.disconnect();
     canvas.removeEventListener('webglcontextlost',lost);
+    canvas.removeEventListener('webglcontextrestored',restored);
     renderer.dispose();
   };
   canvas.addEventListener('webglcontextlost',lost);
+  canvas.addEventListener('webglcontextrestored',restored);
   observer.observe(canvas);
   size();
   frame=requestAnimationFrame(tick);
 }
 if(renderer){
-  try{startWebGL()}catch{useFallback()}
-}else useFallback();
+  try{startWebGL()}catch(error){showWebGLMessage(error)}
+}else showWebGLMessage();
 export const has3D=true;
 export const interactionSurface=canvas.parentElement;
 export function showView(name){
@@ -616,79 +667,10 @@ export function zoom(factor){
 export function resetZoom(){
   goal[2]=inspectionDistance;
 }
-function makeArtifact(chapter,index){
-  const piece=parts.relic;
-  piece.traverse(item=>{
-    if(item===piece||!item.userData.owned)return;
-    item.geometry?.dispose();
-    item.material?.map?.dispose();
-    item.material?.dispose();
-  });
-  piece.clear();
-  const kind=artifacts[index];
-  const tint=new T.Color(chapter.stone);
-  const finish=new T.MeshStandardMaterial({color:tint,metalness:.63,roughness:.36});
-  const owned=(item)=>{item.userData.owned=true;return item};
-  if(kind==='stone'||kind==='mirror'){
-    const stone=owned(mesh(new T.IcosahedronGeometry(.39,kind==='stone'?1:0),finish,piece,0,.13,0));
-    stone.scale.set(1.05,kind==='stone'?.74:.20,.73);
-  }else if(kind==='gear'||kind==='watch'){
-    const body=owned(mesh(new T.CylinderGeometry(.37,.37,.09,48),finish,piece,0,.08,0));
-    if(kind==='gear'){
-      for(let tooth=1;tooth<14;tooth++){
-        const angle=tooth/14*tau;
-        block(piece,Math.cos(angle)*.385,.08,Math.sin(angle)*.385,.11,.08,.105,lightGold,.012).rotation.y=-angle;
-      }
-    }
-    const dial=face(piece,0,.133,0,.63,.63,displayTexture(240,240,(c)=>{
-      c.fillStyle=kind==='watch'?'#d8bd90':'#24221c';
-      c.beginPath();c.arc(120,120,112,0,tau);c.fill();
-      if(kind==='watch'){
-        c.strokeStyle='#403225';c.lineWidth=7;
-        c.beginPath();c.moveTo(98,143);c.lineTo(120,120);c.lineTo(172,144);c.stroke();
-        for(let i=0;i<12;i++){
-          const a=i/12*tau;
-          c.fillStyle='#594329';c.fillRect(117+93*Math.cos(a),116+93*Math.sin(a),6,7);
-        }
-      }
-    }));
-    owned(dial).rotation.x=-Math.PI/2;
-  }else if(kind==='whistle'){
-    const brassTube=owned(mesh(new T.CylinderGeometry(.125,.14,.67,32),finish,piece,0,.09,0));
-    brassTube.rotation.z=Math.PI/2;
-    block(piece,-.23,.17,0,.19,.04,.12,black);
-    torus(piece,.37,.09,0,.08,.018,lightGold);
-  }else{
-    finish.dispose();
-    const paper=displayTexture(486,300,(c,w,h)=>{
-      c.fillStyle=kind==='photo'?'#c9b99b':'#d7ba84';c.fillRect(0,0,w,h);
-      c.fillStyle='#8c654943';c.fillRect(5,5,w-10,h-10);
-      c.strokeStyle='#71573d';c.lineWidth=2;c.strokeRect(17,17,w-34,h-34);
-      if(kind==='photo'){
-        const bg=c.createLinearGradient(0,32,0,h-50);
-        bg.addColorStop(0,'#5e6462');bg.addColorStop(1,'#2c302b');
-        c.fillStyle=bg;c.fillRect(28,27,w-56,h-76);
-        for(const [x,y,size] of [[204,155,40],[278,174,29]]){
-          c.fillStyle='#232620';c.beginPath();c.arc(x,y-size*.9,size*.44,0,tau);c.fill();c.fillRect(x-size*.32,y-size*.44,size*.64,size*1.65);
-        }
-      }else{
-        engraving(c,chapter.object.replace(/^An? /,''),243,74,31,'#4e3422');
-        for(let y=118;y<248;y+=24){c.fillStyle='#674a34';c.fillRect(92,y,252+(y%3)*16,2);}
-      }
-    });
-    const card=owned(face(piece,0,.08,0,kind==='receipt'?.78:1.04,kind==='ticket'?.39:.67,paper));
-    card.rotation.x=-Math.PI/2;
-  }
-  piece.traverse(item=>{if(item.isMesh)target(item,'artifact')});
-
-}
-
 export function setChapterAppearance(chapter,index){
   const model=caseDetails[index];
   const plain=index===artifacts.length-1;
   activeRecipe=cases[index];
-  currentAppearance=[chapter,artifacts[index],model,plain,activeRecipe];
-  fallback?.theme(...currentAppearance);
   if(!ready)return;
   if(alternate){
     parts.originalInterior.add(parts.relic);
@@ -697,13 +679,13 @@ export function setChapterAppearance(chapter,index){
   }
   root.visible=!activeRecipe;
   if(activeRecipe){
-    alternate=buildAlternate(scene,wood,activeRecipe);
+    alternate=buildAlternate(scene,wood,activeRecipe,metal,veneer);
     alternate.relicSeat.add(parts.relic);
-    parts.relic.position.set(0,.08,0);
-    makeArtifact(chapter,index);
+    parts.relic.position.set(0,0,0);
+    setKeepsake(parts.relic,artifacts[index],portrait,papers,door);
     return;
   }
-  parts.relic.position.set(0,.08,0);
+  parts.relic.position.set(0,-.055,0);
   parts.cornerFittings.forEach(fitting=>fitting.visible=!plain);
   parts.teaRing.visible=plain;
   walnut.color.set(model.stain).lerp(new T.Color('#f6dcb9'),.57);
@@ -729,37 +711,62 @@ export function setChapterAppearance(chapter,index){
     engraving(c,model.engraving,350,44,31,'#f3d9a1');
     const words=chapter.stamp.map(n=>symbols[n]).join('      ');
     engraving(c,words||'✧',350,122,89,'#ffdea4','serif');
-    engraving(c,'·   I   ·   II   ·   III   ·',350,186,27,'#f3d9a1');
+    engraving(c,'·   III   ·   II   ·   I   ·',350,186,27,'#f3d9a1');
   });
   mat.needsUpdate=true;
-  makeArtifact(chapter,index);
+  setKeepsake(parts.relic,artifacts[index],portrait,papers,door);
 }
 export function previewSlider(value){
   sliderPreview=value;
-  fallback?.slideTo(value??visual.slide);
 }
-export function sliderPositions(){
-  if(fallback)return fallback.sliderPositions();
-  if(!ready)return null;
+function projectStops(points){
   const rectangle=canvas.getBoundingClientRect();
-  return parts.notches.map(notch=>{
-    const point=notch.getWorldPosition(new T.Vector3()).project(camera);
+  return points.map(position=>{
+    const point=position.project(camera);
     return {x:rectangle.left+(point.x+1)*rectangle.width/2,y:rectangle.top+(1-point.y)*rectangle.height/2};
   });
 }
+export function sliderPositions(){
+  return ready?projectStops(parts.notches.map(notch=>notch.getWorldPosition(new T.Vector3()))):null;
+}
+// Project the real shaft into the viewport so a drag follows the same
+// direction even when the box has been turned around.
+export function wheelGesture(hit){
+  let axle,steps,sign=1,linear=false;
+  if(hit.type==='dial'){
+    axle=parts.dials[hit.index];steps=4;sign=-1;
+  }else if(hit.type==='mechanism'){
+    const control=alternate.hardware.controlAt(hit.index);
+    if(!control.dial)return null;
+    axle=control.at;
+    const type=activeRecipe.type;
+    steps={clock:12,ticket:8,mirror:8,cipher:4,crank:1}[type];
+    linear=type==='ticket';
+  }else if(hit.type==='pawl'){
+    axle=alternate.hardware.ratchets[hit.index].parent;
+    const type=activeRecipe.type;
+    steps={route:10,mirror:8,crank:7,cipher:4,clock:12}[type];
+    if(!steps)return null;
+    linear=type==='crank';
+    if(['route','cipher'].includes(type))sign=-1;
+  }else return null;
+  const [center,up]=projectStops([0,.3].map(y=>axle.localToWorld(new T.Vector3(0,y,.16))));
+  return {center,up,steps,sign,linear};
+}
+export function pressFitting(index){alternate?.hardware.press(index)}
+export function strikeLock(index){alternate?.hardware.strike(index)}
+export function tugCatch(){alternate?.hardware.tug()}
 export function syncBox(state,reset=false){
   state.dials.forEach((value,i)=>{
     const current=(dialTurns[i]%4+4)%4;
-    dialTurns[i]=reset?value:dialTurns[i]+(value-current+4)%4;
+    dialTurns[i]=reset?value:dialTurns[i]+((value-current+5)%4-1);
   });
   Object.assign(visual,{inserted:false,turning:false},state);
-  alternate?.update(state.mechanism);
-  fallback?.update(state,dialTurns);
+  alternate?.update(state);
 }
 const ray = new T.Raycaster();
 const cursor=new T.Vector2();
 export function pick(x,y){
-  if(fallback)return fallback.hit(x,y);
   if(!ready)return null;
   const rectangle=canvas.getBoundingClientRect();
   cursor.set((x-rectangle.left)/rectangle.width*2-1,-((y-rectangle.top)/rectangle.height)*2+1);
@@ -769,6 +776,5 @@ export function pick(x,y){
   const hit=hits.find(item=>item.object.userData.hit);
   if(!hit)return null;
   if(hit.distance-(hits[0]?.distance??hit.distance)>=.17)return null;
-  if(hit.object===alternate?.face)return {type:'mechanism',index:mechanismIndex(activeRecipe,hit.uv)};
   return hit.object.userData.hit;
 }

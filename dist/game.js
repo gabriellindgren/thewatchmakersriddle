@@ -1,8 +1,8 @@
 import {createEffects} from './effects.js';
 import {createScore} from './music.js';
 import {createPinchTracker} from './pinch.js';
-import {cases,playMechanism} from './mechanisms.js';
-import {interactionSurface, orbit, pick, previewSlider, resetZoom, setChapterAppearance, sliderPositions, showView, syncBox, zoom} from './box.js';
+import {cases,playMechanism,rearLock,turnPawl} from './mechanisms.js';
+import {interactionSurface, orbit, pick, pressFitting, previewSlider, resetZoom, setChapterAppearance, sliderPositions, showView, syncBox, strikeLock, tugCatch, wheelGesture, zoom} from './box.js';
 import {caseDetails, chapters, markNames as names, marks, notches, turns} from './chapters.js';
 import * as campaignRules from './campaign.js';
 
@@ -75,16 +75,17 @@ function render(){
   // Announce physical changes without giving away the next move.
   status.textContent=state.open?'The box opens.':feedback;
 }
-function useMechanism(index){
+function useMechanism(index,direction=1){
   if(!recipe||state.open)return;
-  const message=playMechanism(recipe,state.mechanism,index);
+  const message=playMechanism(recipe,state.mechanism,index,direction);
   if(!message)return;
+  pressFitting(index);
   feedback=message;
   if(recipe.type==='whistle')bellowsSound(index===1);
   const {type}=recipe, {entered,open,values}=state.mechanism;
   const rejected=!open&&(
     (['route','whistle'].includes(type)||type==='cipher'&&index>0)&&!entered.length||
-    type==='crank'&&index===3&&values[0]!==3||
+    type==='crank'&&index===3&&(!values[0]||!entered.length)||
     type==='pins'&&index===3||
     ['ticket','clock'].includes(type)&&index===2
   );
@@ -93,17 +94,31 @@ function useMechanism(index){
     const turns=['ticket','clock','mirror'].includes(type)||type==='cipher'&&index===0||type==='crank'&&index===3;
     sound(turns?'dial-turn':'slider');
   }
-  if(state.mechanism.open){
-    state.open=true;state.key=true;state.seal=3;
-    const next=campaign.current+1;
-    if(next===campaign.levels.length&&next<chapters.length)campaign.levels.push(campaignRules.newPuzzle());
-    feedback='';
-    sound('lid-open');
-    sound('discovery',1.65);
-  }
+  if(state.mechanism.open)sound(rearLock(recipe).mount==='drawer'?'drawer-open':'dial-unlock');
   save();
 }
-function bellowsSound(long){
+function usePawl(index,direction=1){
+  if(!turnPawl(recipe,state.mechanism,index,direction))return;
+  strikeLock(index);
+  if(recipe.type==='whistle')bellowsSound(false,440+index*110);
+  else sound(['pins','ticket','tokens','crank'].includes(recipe.type)?'slider':'dial-turn');
+  feedback='';
+  save();
+}
+function pullCatch(){
+  if(!campaignRules.releaseRear(campaign)){
+    tugCatch();
+    feedback='The catch springs back.';
+    render();
+    sound('mechanism-fail');
+    return;
+  }
+  feedback='';
+  sound('lid-open');
+  sound('discovery',1.65);
+  save();
+}
+function bellowsSound(long,pitch=630){
   if(!audio||muted)return;
   const duration=long?.38:.12;
   const rate=audio.sampleRate;
@@ -111,7 +126,7 @@ function bellowsSound(long){
   const samples=buffer.getChannelData(0);
   for(let i=0;i<samples.length;i++){
     const t=i/rate,fade=Math.sin(Math.PI*t/duration);
-    samples[i]=(Math.sin(t*630*Math.PI*2)*.08+(Math.random()-.5)*.11)*fade;
+    samples[i]=(Math.sin(t*pitch*Math.PI*2)*.08+(Math.random()-.5)*.11)*fade;
   }
   const source=audio.createBufferSource();
   const filter=audio.createBiquadFilter();
@@ -124,12 +139,13 @@ function switchView(next){
   showView(next);
   render();
 }
-function turnDial(i){
-  if(!campaignRules.dial(state,chapter,i))return;
+function turnDial(i,direction=1){
+  if(!campaignRules.dial(state,chapter,i,direction))return;
   feedback='Dial '+(i+1)+' · '+names[state.dials[i]];
   sound('dial-turn');
   if(state.seal===1){
-    feedback='The dials click into place.';
+    feedback='A tray slides out.';
+    sound('drawer-open',.35);
     sound('dial-unlock',.12);
   }
   save();
@@ -294,6 +310,11 @@ function journal(){
 }
 function hint(){
   if(state.open)return;
+  if(recipe&&state.mechanism.open){
+    const message=rearLock(recipe).tip;
+    displayPanel(chapterLabel()+' · HINT','The second lock',[[message]],[button('Back to the box',()=>dialog.close())]);
+    return;
+  }
   if(recipe){
     const first=hintCounts[0]++===0;
     displayPanel(chapterLabel()+' · HINT',recipe.title,[[first?recipe.tip:recipe.hint]],[
@@ -304,8 +325,8 @@ function hint(){
   }
   const hints=[
     [['The signature',chapter.nudge],['The celestial dials','From left to right, set the upper marks to '+chapter.dials.map(n=>names[n]).join(', ')+'.']],
-    [['The brass tongue','The last line of the note refers to the notches. '+(chapter.simple?'Slide the tongue to its destination.':'Press the latch once at each stop, including each repeated stop.')],
-     ['The drawer route',chapter.simple?'Set the slider to IV.':'Register these notches in order. '+chapter.path.map(n=>notches[n]).join(' · ')+'.']],
+    [['The counting tray','The dials released something on the side opposite the slider.'],
+     ['The brass tongue','Count the pieces with the same mark, then compare that number with the notches.']],
     state.key&&chapter.heart?
       [['The heart lock','The watchmaker’s note tells you which ways to turn the key.'],['The key turns','Turn the key in this order. '+chapter.heart.map(direction=>turns[direction]).join(' · ')+'.']]:
       [['The heart lock',state.key?'Inspect the circular plate on top. Turn the brass key in its center.':'Take the brass key from the open drawer, then inspect the lid.']]
@@ -349,7 +370,7 @@ async function toggleSound(){
 function canUse(hit){
   if(!hit)return false;
   if(state.open)return hit.type==='artifact';
-  if(recipe)return hit.type==='mechanism'&&hit.index>=0;
+  if(recipe)return state.mechanism.open?['pawl','catch'].includes(hit.type):hit.type==='mechanism';
   switch(hit.type){
     case 'plaque':return true;
     case 'dial':return state.seal===0;
@@ -359,13 +380,15 @@ function canUse(hit){
     default:return false;
   }
 }
-function actOn(hit){
+function actOn(hit,direction=1){
   if(!canUse(hit))return;
   switch(hit.type){
     case 'artifact':return ending();
-    case 'mechanism':return useMechanism(hit.index);
+    case 'mechanism':return useMechanism(hit.index,direction);
+    case 'pawl':return usePawl(hit.index,direction);
+    case 'catch':return pullCatch();
     case 'plaque':return engraving();
-    case 'dial':return turnDial(hit.index);
+    case 'dial':return turnDial(hit.index,direction);
     case 'notch':return moveSlider(hit.index);
     case 'key':return takeKey();
     case 'lock':return openBox();
@@ -393,8 +416,10 @@ canvas.addEventListener('pointerdown',event=>{
   if(drag)return;
   const hit=pick(event.clientX,event.clientY);
   const rail=hit?.type==='slider'&&canUse(hit)?sliderPositions():null;
-  const wheel=hit?.type==='dial'&&canUse(hit);
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,moved:false,hit,rail,wheel,notch:state.slide,initialNotch:state.slide};
+  const initialNotch=state.slide;
+  const wheel=canUse(hit)?wheelGesture(hit):null;
+  const tile=hit?.type==='mechanism'&&recipe?.type==='tokens'&&canUse(hit);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,moved:false,hit,rail,wheel,tile,travel:0,turns:0,notch:initialNotch,initialNotch};
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointermove',event=>{
@@ -416,7 +441,24 @@ canvas.addEventListener('pointermove',event=>{
         previewSlider(closest);
         sound('slider',0,.6);
       }
-    }else if(!drag.wheel){
+    }else if(drag.wheel){
+      const {center,up,steps,sign,linear}=drag.wheel;
+      const x=event.clientX-center.x,y=event.clientY-center.y;
+      const a=drag.x-center.x,b=drag.y-center.y;
+      const ux=up.x-center.x,uy=up.y-center.y;
+      const radius=Math.max(12,Math.hypot(ux,uy));
+      if(linear){
+        drag.travel+=((x-a)*ux+(y-b)*uy)/radius/Math.max(12,radius*.62);
+      }else if(Math.hypot(a,b)>5&&Math.hypot(x,y)>5){
+        const angle=Math.atan2(a*y-b*x,a*x+b*y);
+        if(Math.abs(angle)<2.8)drag.travel+=sign*angle*steps/(2*Math.PI);
+      }
+      while(Math.abs(drag.travel)>=.80&&canUse(drag.hit)){
+        const dir=Math.sign(drag.travel);
+        actOn(drag.hit,dir);
+        drag.travel-=dir;drag.turns++;
+      }
+    }else if(!drag.tile){
       orbitView(event.clientX-drag.x,event.clientY-drag.y);
     }
     canvas.style.cursor='grabbing';
@@ -431,7 +473,16 @@ canvas.addEventListener('pointerup',event=>{
   if(consumed||!finished)return;
   if(!finished.moved)actOn(finished.hit);
   else if(finished.rail)moveSlider(finished.notch,true);
-  else if(finished.wheel)actOn(finished.hit);
+  else if(finished.wheel&&!finished.turns)actOn(finished.hit,finished.travel<-.08?-1:1);
+  else if(finished.tile){
+    const dest=pick(event.clientX,event.clientY);
+    if(dest?.type==='mechanism'&&dest.index!==finished.hit.index){
+      const selected=state.mechanism.selected;
+      if(selected>=0&&selected!==finished.hit.index)useMechanism(selected);
+      if(state.mechanism.selected<0)actOn(finished.hit);
+      actOn(dest);
+    }
+  }
 });
 function abandonPointer(event){
   pinch.remove(event.pointerId);
@@ -454,14 +505,14 @@ function orbitView(dx,dy){
 }
 canvas.addEventListener('keydown',event=>{
   const moves={ArrowLeft:[20,0],ArrowRight:[-20,0],ArrowUp:[0,20],ArrowDown:[0,-20]};
-  const angles={1:'front',2:'right',3:'back',4:'top',Home:'overview'};
+  const angles={1:'front',2:'right',3:'back',4:'top',5:'left',Home:'overview'};
   if(moves[event.key]){
     event.preventDefault();
     orbitView(...moves[event.key]);
   }
   if(angles[event.key]){
     event.preventDefault();
-    switchView(recipe&&event.key!=='Home'?recipe.layout:angles[event.key]);
+    switchView(angles[event.key]);
   }
   if(event.key==='+'||event.key==='='||event.key==='-'){
     event.preventDefault();

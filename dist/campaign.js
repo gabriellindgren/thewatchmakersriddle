@@ -1,5 +1,5 @@
 import {chapters} from './chapters.js';
-import {cases,mechanismState,solvedMechanism} from './mechanisms.js';
+import {cases,initialLock,rearLock,mechanismState,rearUnlocked,solvedMechanism} from './mechanisms.js';
 
 export const storageKey='hollow-lock-campaign-v3';
 export const newPuzzle=()=>({dials:[0,0,0],seal:0,slide:0,inserted:false,rubbing:false,key:false,open:false,trail:0,turn:0,mechanism:mechanismState()});
@@ -17,7 +17,7 @@ function puzzleData(puzzle,chapter){
 
 function validMechanism(value){
   return value&&Array.isArray(value.values)&&value.values.length===4&&value.values.every(n=>Number.isInteger(n)&&n>=0&&n<=12)&&
-    Array.isArray(value.entered)&&value.entered.length<=4&&value.entered.every(n=>Number.isInteger(n)&&n>=0&&n<=4)&&
+    Array.isArray(value.entered)&&value.entered.length<=8&&value.entered.every(n=>Number.isInteger(n)&&n>=0&&n<=4)&&
     [-1,0,1,2,3].includes(value.selected)&&typeof value.open==='boolean';
 }
 function validCampaign(campaign){
@@ -30,9 +30,14 @@ export function readCampaign(storage){
     const saved=JSON.parse(storage.getItem(storageKey));
     if(validCampaign(saved)){
       saved.levels.forEach((value,i)=>{
-        if(!validMechanism(value.mechanism)||(cases[i]&&value.mechanism.open!==value.open)){
-          value.mechanism=value.open&&cases[i]?solvedMechanism(cases[i]):mechanismState();
+        if(!validMechanism(value.mechanism)||value.mechanism.revision!==2||(cases[i]&&value.open&&!value.mechanism.open)){
+          value.mechanism=(value.open||value.mechanism?.open)&&cases[i]?solvedMechanism(cases[i]):mechanismState();
         }
+        const initial=i&&value.mechanism.open?initialLock(cases[i]):[0,0,0];
+        if(!Array.isArray(value.mechanism.echo)||value.mechanism.echo.length>4)value.mechanism.echo=[];
+        const modulus=i?(rearLock(cases[i]).alphabet?.length??10):4;
+        if(!Array.isArray(value.mechanism.latches)||value.mechanism.latches.length!==initial.length||
+          !value.mechanism.latches.every(n=>Number.isInteger(n)&&n>=0&&n<modulus))value.mechanism.latches=initial;
       });
       return saved;
     }
@@ -64,9 +69,19 @@ export function chooseChapter(campaign,index){
   return true;
 }
 
-export function dial(state,chapter,index){
-  if(state.seal!==0||![0,1,2].includes(index))return false;
-  for(const wheel of [index,...(chapter.links?.[index]??[])])state.dials[wheel]=(state.dials[wheel]+1)%4;
+export function releaseRear(campaign){
+  const puzzle=campaign.levels[campaign.current];
+  const recipe=cases[campaign.current];
+  if(!recipe||puzzle.open||!rearUnlocked(recipe,puzzle.mechanism))return false;
+  Object.assign(puzzle,{open:true,key:true,seal:3});
+  const next=campaign.current+1;
+  if(next===campaign.levels.length&&next<chapters.length)campaign.levels.push(newPuzzle());
+  return true;
+}
+
+export function dial(state,chapter,index,direction=1){
+  if(![1,-1].includes(direction)||state.seal!==0||![0,1,2].includes(index))return false;
+  for(const wheel of [index,...(chapter.links?.[index]??[])])state.dials[wheel]=(state.dials[wheel]+4+direction)%4;
   if(state.dials.every((value,i)=>value===chapter.dials[i]))state.seal=1;
   return true;
 }

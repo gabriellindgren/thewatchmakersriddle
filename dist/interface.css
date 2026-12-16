@@ -287,3 +287,26 @@ dialog[data-kind=paper] .journal-list button:is(:hover,[aria-current]){backgroun
 .journal-number,.journal-state,dialog .eyebrow{font:400 1rem/1.1 'Vale Pen',var(--reading);color:#614329}
 @media(max-width:370px){.top-actions{gap:4px}.brand h1{max-width:45vw;font-size:.86rem}}
 @media(min-width:771px) and (max-height:640px){.workshop-sketch{margin:0}.ledger h2{font-size:1.9rem}}
+
+.webgl-message {
+  position: absolute;
+  z-index: 3;
+  inset: auto 1.5rem 2rem;
+  margin: 0 auto;
+  max-width: 34rem;
+  padding: .8rem 1rem;
+  background: #21180f;
+  color: #f0dfc0;
+  text-align: center;
+}
+
+#startup {
+  position:absolute;
+  inset:45% 1rem auto;
+  z-index:4;
+  text-align:center;
+  color:#efd5a2;
+  font:italic 1.4rem var(--reading);
+  text-shadow:0 2px 6px #130a03;
+  pointer-events:none;
+}

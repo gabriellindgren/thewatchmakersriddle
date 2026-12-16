@@ -21,8 +21,8 @@ export const chapters = [
   {
     title:'The Green Stone', object:'A green stone', finish:'#c18d59', stone:'#75a794',
     arrival:'Eleven years after the funeral, the man who bought your father’s shop sends you a parcel. Inside is a walnut box with three dials and a note in your father’s hand.',
-    note:'Ida called them the three little skies. I stamped their order beside my name. The fourth notch is worn smooth from years of use.',
-    plate:'Three marks beneath the maker’s name.', stamp:[1,2,0], dials:[1,2,0], path:[3], simple:true,
+    note:'Ida called them the three little skies. I stamped them beside my name. She always read them from the far end, the way they looked in her mirror.',
+    plate:'Three marks beneath the maker’s name.', stamp:[0,2,1], dials:[1,2,0], path:[3], simple:true,
     nudge:'The watchmaker signed this box on the back.',
     discovery:'You set this pebble on his bench when you were six. He told you it was too big for a watch and put it in his apron anyway.',
     letter:'“Lift the stone. I drew you a map. Follow our walk and you’ll find a photograph.”'
@@ -38,7 +38,7 @@ export const chapters = [
   },
   {
     title:'The River Mirror', object:'A shard of mirror', finish:'#b88d69', stone:'#9fc4c1',
-    arrival:'A sheet of tracing paper behind the photograph points to a blue box. Something inside slides from corner to corner when you tip it.',
+    arrival:'A sheet of tracing paper behind the photograph points to a mahogany box. Two silvered gauges catch the light.',
     note:'Ida copied the marks from the river’s reflection. She wrote the first at the far right. Keep the drawer route as written. Gate, mill, pump.',
     plate:'Read the stamp as Ida saw it in the glass. I Pump, II Mill, III Bridge, IV Gate.',
     stamp:[0,3,1], dials:[1,3,0], path:[3,1,0], nudge:'Reverse the order of the three symbols on the plate. The drawer uses the three places in the order named in the note.',
@@ -87,7 +87,7 @@ export const chapters = [
   },
   {
     title:'Where the Road Ends', object:'A tram ticket', finish:'#8d9f9b', stone:'#7ba4ac',
-    arrival:'The green enamel is the colour of the coast tram. It’s the line that takes almost an hour if you go all the way to the end.',
+    arrival:'The green enamel behind the drums is the colour of the coast tram. It’s the line that takes almost an hour if you go all the way to the end.',
     note:'Read the stops in order and take the marks for those places. The left dial drives the right. The drawer route is Pier, Hill, Pier, Market, Depot.',
     plate:'Stops on the dial route. Lighthouse = Moon. Quarry = Diamond. Hill = Star. Drawer index. I Depot, II Market, III Hill, IV Pier.',
     stamp:[], dials:[1,3,2], links:[[2],[],[]], path:[3,2,3,1,0],
@@ -97,7 +97,7 @@ export const chapters = [
   },
   {
     title:'The Hour He Kept', object:'A stopped watch', finish:'#b38a59', stone:'#e0bd79',
-    arrival:'A handkerchief is knotted around the clock case. In one corner, below a blue embroidered E, someone has written the time in words.',
+    arrival:'A handkerchief is knotted around the clock case. Below a blue embroidered E, someone has written down when they sat and how long the watch ran.',
     note:'Set the first symbol at the last dial, the last at the first, and leave the middle where Ida put it. The left dial drives the middle. The middle drives the right. Drawer order: II, IV, II, III, I. The key goes against, with, then against the clock.',
     plate:'Ida’s three marks, arranged as she left them.',
     stamp:[3,2,0], dials:[0,2,3], links:[[1],[2],[]], path:[1,3,1,2,0], heart:['L','R','L'],
@@ -107,7 +107,7 @@ export const chapters = [
   },
   {
     title:'Leave the Door Open', object:'A blank postcard', finish:'#cfb282', stone:'#91c4a4',
-    arrival:'Four keepsakes are set into the lid. On the back of each tile is a small scrap of your father’s handwriting.',
+    arrival:'Four keepsakes are set into the lid. Their names appear again below a brass escutcheon.',
     note:'For the dials, turn our first opening around. Start with the sun and end with the moon. The middle dial drives both outer dials. For the drawer, walk the old crossing and come back the way you came. Turn the key with time, against it, then with it twice.',
     plate:'The first box read Moon, Star, Sun. The walk is Pump, Bridge, Mill, Gate, Mill, Bridge, Pump. I Pump, II Mill, III Bridge, IV Gate.',
     stamp:[1,2,0], dials:[0,2,1], links:[[],[0,2],[]], path:[0,2,1,3,1,2,0], heart:['R','L','R','R'],

@@ -26,4 +26,7 @@ DerivedData/
 *.ipa
 *.dSYM.zip
 *.dSYM
+
+# Local-only progress reset
+/dist/reset-local.html
 /.openai/

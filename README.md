@@ -10,12 +10,13 @@ The static files in `dist/` are the editable source. No build, package installat
 
 ## Test
 
-Run `node campaign.test.mjs` with Node.js 22.12 or newer to check progression, saved state and mechanism hit detection.
+Run `node campaign.test.mjs` with Node.js 22.12 or newer to check progression, saved state, mechanism and keepsake hit detection, drag gestures and repeated control sweeps.
 
 ## Layout
 
 - `dist/index.html`, `game.js` and the stylesheets connect the controls, story and scene.
 - `dist/campaign.js`, `chapters.js` and `mechanisms.js` define the puzzles.
-- `dist/box.js`, `alternate-box.js` and `workshop.js` draw the scene with the bundled Three.js modules in `dist/vendor/`.
+- `dist/box.js`, `alternate-box.js`, `fittings.js`, `inlay.js` and `workshop.js` draw the scene with the bundled Three.js modules in `dist/vendor/`.
+- `dist/joinery.js` builds the case edges and `dist/keepsakes.js` builds the objects inside each box.
 - `dist/materials/`, `dist/workshop.webp` and `dist/type/` contain artwork and fonts. `tools/vale.py` is the optional font generation script.
 - `dist/music/` contains four chapter tracks. `dist/sounds/` contains the ambient recordings and interaction effects.
