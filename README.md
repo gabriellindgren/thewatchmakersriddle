@@ -20,3 +20,7 @@ Run `node campaign.test.mjs` with Node.js 22.12 or newer to check progression, s
 - `dist/joinery.js` builds the case edges and `dist/keepsakes.js` builds the objects inside each box.
 - `dist/materials/`, `dist/workshop.webp` and `dist/type/` contain artwork and fonts. `tools/vale.py` is the optional font generation script.
 - `dist/music/` contains four chapter tracks. `dist/sounds/` contains the ambient recordings and interaction effects.
+
+## Publishing
+
+Pushing to `main` runs the campaign tests and publishes `dist/` to GitHub Pages through `.github/workflows/pages.yml`.
