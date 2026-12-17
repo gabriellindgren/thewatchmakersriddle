@@ -1,5 +1,5 @@
 import {chapters} from './chapters.js';
-import {cases,initialLock,rearLock,mechanismState,rearUnlocked,solvedMechanism} from './mechanisms.js';
+import {cases,initialLock,validLock,mechanismState,rearUnlocked,solvedMechanism} from './mechanisms.js';
 
 export const storageKey='hollow-lock-campaign-v3';
 export const newPuzzle=()=>({dials:[0,0,0],seal:0,slide:0,inserted:false,rubbing:false,key:false,open:false,trail:0,turn:0,mechanism:mechanismState()});
@@ -33,11 +33,10 @@ export function readCampaign(storage){
         if(!validMechanism(value.mechanism)||value.mechanism.revision!==2||(cases[i]&&value.open&&!value.mechanism.open)){
           value.mechanism=(value.open||value.mechanism?.open)&&cases[i]?solvedMechanism(cases[i]):mechanismState();
         }
-        const initial=i&&value.mechanism.open?initialLock(cases[i]):[0,0,0];
         if(!Array.isArray(value.mechanism.echo)||value.mechanism.echo.length>4)value.mechanism.echo=[];
-        const modulus=i?(rearLock(cases[i]).alphabet?.length??10):4;
-        if(!Array.isArray(value.mechanism.latches)||value.mechanism.latches.length!==initial.length||
-          !value.mechanism.latches.every(n=>Number.isInteger(n)&&n>=0&&n<modulus))value.mechanism.latches=initial;
+        if(i&&value.mechanism.open&&!validLock(cases[i],value.mechanism.latches)){
+          value.mechanism.latches=initialLock(cases[i]);
+        }
       });
       return saved;
     }

@@ -2,7 +2,7 @@ import {createEffects} from './effects.js';
 import {createScore} from './music.js';
 import {createPinchTracker} from './pinch.js';
 import {cases,playMechanism,rearLock,turnPawl} from './mechanisms.js';
-import {interactionSurface, orbit, pick, pressFitting, previewSlider, resetZoom, setChapterAppearance, sliderPositions, showView, syncBox, strikeLock, tugCatch, wheelGesture, zoom} from './box.js';
+import {boardCenters, interactionSurface, orbit, pick, pressFitting, previewSlider, resetZoom, setChapterAppearance, sliderPositions, showView, syncBox, strikeLock, tugCatch, wheelGesture, zoom} from './box.js';
 import {caseDetails, chapters, markNames as names, marks, notches, turns} from './chapters.js';
 import * as campaignRules from './campaign.js';
 
@@ -113,7 +113,7 @@ function usePawl(index,direction=1){
   if(!turnPawl(recipe,state.mechanism,index,direction))return;
   strikeLock(index);
   if(recipe.type==='whistle')bellowsSound(false,440+index*110);
-  else sound(['pins','ticket','tokens','crank'].includes(recipe.type)?'slider':'dial-turn');
+  else sound(['route','pins','ticket','tokens','crank','cipher'].includes(recipe.type)?'slider':'dial-turn');
   feedback='';
   save();
 }
@@ -444,7 +444,9 @@ canvas.addEventListener('pointerdown',event=>{
   const initialNotch=state.slide;
   const wheel=canUse(hit)?wheelGesture(hit):null;
   const tile=hit?.type==='mechanism'&&recipe?.type==='tokens'&&canUse(hit);
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,moved:false,hit,rail,wheel,tile,travel:0,turns:0,notch:initialNotch,initialNotch};
+  const board=hit?.type==='pawl'&&canUse(hit)&&['route','crank','tokens'].includes(recipe.type)
+    ?boardCenters():null;
+  drag={board,id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,moved:false,hit,rail,wheel,tile,travel:0,turns:0,notch:initialNotch,initialNotch};
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointermove',event=>{
@@ -466,15 +468,18 @@ canvas.addEventListener('pointermove',event=>{
         previewSlider(closest);
         sound('slider',0,.6);
       }
-    }else if(drag.wheel?.rail){
-      // Each detent follows its actual position under the pointer, even at an angle.
-      const {rail,start}=drag.wheel;
-      const current=state.mechanism.latches[drag.hit.index];
-      const distance=p=>Math.hypot(p.x-rail[start].x-dx,p.y-rail[start].y-event.clientY+drag.startY);
-      const next=rail.reduce((best,p,i)=>distance(p)<distance(rail[best])?i:best,current);
-      const delta=next-current;
-      for(let j=0;j<Math.abs(delta);j++)actOn(drag.hit,Math.sign(delta));
-      drag.turns+=Math.abs(delta);
+    }else if(drag.board){
+      const a=state.mechanism.latches;
+      const distance=p=>Math.hypot(p.x-event.clientX,p.y-event.clientY);
+      const dest=drag.board.reduce((best,p,i)=>distance(p)<distance(drag.board[best])?i:best,0);
+      if(recipe.type==='crank'){
+        const last=a.at(-1),origin=drag.board[last];
+        if(dest!==last&&distance(drag.board[dest])<distance(origin)*.65&&(!a.includes(dest)||dest===a.at(-2))){
+          usePawl(dest);
+        }
+      }else if(!drag.turns&&dest===a.indexOf(recipe.type==='route'?8:0)&&dest!==drag.hit.index){
+        actOn(drag.hit);drag.turns++;
+      }
     }else if(drag.wheel){
       const {center,up,steps,sign,linear}=drag.wheel;
       const x=event.clientX-center.x,y=event.clientY-center.y;
@@ -507,7 +512,7 @@ canvas.addEventListener('pointerup',event=>{
   if(consumed||!finished)return;
   if(!finished.moved)actOn(finished.hit);
   else if(finished.rail)moveSlider(finished.notch,true);
-  else if(finished.wheel&&!finished.wheel.rail&&!finished.turns)actOn(finished.hit,finished.travel<-.08?-1:1);
+  else if(finished.wheel&&!finished.turns)actOn(finished.hit,finished.travel<-.08?-1:1);
   else if(finished.tile){
     const dest=pick(event.clientX,event.clientY);
     if(dest?.type==='mechanism'&&dest.index!==finished.hit.index){
@@ -553,7 +558,11 @@ canvas.addEventListener('keydown',event=>{
     zoom(event.key==='-'?1/1.18:1.18);
   }
   if(event.key==='0')resetZoom();
-  if(recipe&&event.key==='Enter'){event.preventDefault();switchView(recipe.layout)}
+  if(recipe&&event.key==='Enter'){
+    event.preventDefault();
+    const mount=rearLock(recipe).mount;
+    switchView(state.open?'open':!state.mechanism.open?recipe.layout:mount==='drawer'?'back':mount);
+  }
 });
 const sidebar=$('#case-notes');
 const sidebarToggle=$('#sidebar-toggle');

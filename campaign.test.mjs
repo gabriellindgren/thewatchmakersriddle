@@ -4,15 +4,15 @@ import {cases,playMechanism,footprint,rearLock,rearUnlocked,turnPawl} from './di
 import {newCampaign,chooseChapter,dial,move,takeKey,keyTurn,readCampaign,releaseRear} from './dist/campaign.js';
 
 const lockTurns={
-  route:[0,0,1,2,2,2,2,2],
+  route:[1, 2, 5, 4, 3, 6, 7, 4, 1, 0, 3, 4, 5, 8],
   mirror:[0,0,0,1,2],
-  crank:[0,0,0,0,0,0,1,1,1,1,2,2,2],
+  crank:[4, 8, 12, 13, 9, 5, 1, 2, 3, 7, 6, 10, 11, 15, 14],
   whistle:[1,1,2,0],
-  cipher:[1,1,1,2],
-  pins:[0,0,1,1,1],
+  cipher:[7, 2, 8, 4],
+  pins:[0, 1, 3, 4, 5, 6],
   ticket:[0,2,4,5],
   clock:[0,0,0,1,1,1,1,1,1,2,2],
-  tokens:[1,0,1]
+  tokens:[2, 4, 5, 3, 1, 0, 2, 4, 6, 5, 3, 1, 2, 4, 3]
 };
 const campaign=newCampaign();
 const first=campaign.levels[0];
@@ -42,8 +42,28 @@ for(const [i,recipe] of cases.entries()){
   assert.equal(rearUnlocked(recipe,puzzle.mechanism),false);
   assert.equal(releaseRear(campaign),false);
   const partial=structuredClone(puzzle.mechanism);
+  if(recipe.type==='route'){
+    assert.equal(turnPawl(recipe,partial,0),false);
+    assert.ok(turnPawl(recipe,partial,1));
+    assert.ok(turnPawl(recipe,partial,4));
+  }
+  if(recipe.type==='tokens'){
+    assert.equal(turnPawl(recipe,partial,0),false);
+    assert.ok(turnPawl(recipe,partial,2));
+    assert.ok(turnPawl(recipe,partial,7));
+  }
+  if(recipe.type==='crank'){
+    assert.equal(turnPawl(recipe,partial,5),false);
+    for(const i of [1,2,1,0])assert.ok(turnPawl(recipe,partial,i));
+  }
+  if(recipe.type==='cipher'){
+    for(const i of [1,2,3,4,...lockTurns.cipher])turnPawl(recipe,partial,i);
+    assert.ok(rearUnlocked(recipe,partial));
+    partial.latches=[];
+  }
+  assert.deepEqual(partial,puzzle.mechanism);
   assert.equal(turnPawl(recipe,partial,rearLock(recipe).labels.length),false);
-  assert.ok(turnPawl(recipe,partial,0));
+  assert.ok(turnPawl(recipe,partial,lockTurns[recipe.type][0]));
   assert.equal(rearUnlocked(recipe,partial),false);
   assert.deepEqual(readCampaign({getItem:()=>JSON.stringify(campaign)}),campaign);
   for(const index of lockTurns[recipe.type]){
@@ -110,22 +130,6 @@ for(const recipe of cases.slice(1)){
     const hit=cast(pawl,aboveRear);
     assert.deepEqual(hit,{type:'pawl',index},recipe.type);
     turnPawl(recipe,state.mechanism,hit.index);
-    device.update(state);device.tick(1);
-  }
-  if(recipe.type==='crank'){
-    device.hardware.ratchets.forEach((wheel,index)=>{
-      const stops=device.hardware.registerStops(index);
-      assert.equal(stops.length,7);
-      for(let n=0;n<7;n++){
-        state.mechanism.latches[index]=n;
-        device.update(state);device.tick(1);
-        const point=wheel.parent.worldToLocal(stops[n].clone());
-        assert.ok(Math.abs(point.y-wheel.position.y)<1e-6);
-        checkAngles(wheel,aboveRear,{type:'pawl',index});
-      }
-    });
-    state.mechanism.latches.fill(0);
-    for(const index of lockTurns.crank)turnPawl(recipe,state.mechanism,index);
     device.update(state);device.tick(1);
   }
   assert.ok(rearUnlocked(recipe,state.mechanism));
@@ -204,7 +208,7 @@ for(const recipe of cases.slice(1)){
     assert.deepEqual(state.values,[0,0,0,0]);
   }
   for(const i of recipe.solution)playMechanism(recipe,state,i);
-  if(['route','mirror','crank','cipher','clock'].includes(recipe.type)){
+  if(['mirror','clock'].includes(recipe.type)){
     const before=[...state.latches];
     turnPawl(recipe,state,0,-1);turnPawl(recipe,state,0,1);
     assert.deepEqual(state.latches,before);

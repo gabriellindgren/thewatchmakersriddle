@@ -3,7 +3,7 @@ import {weatheredGlass} from './rain.js';
 import {makeCandle} from './candle.js';
 import {drawDial} from './regulator.js';
 import {buildAlternate} from './alternate-box.js';
-import {cases} from './mechanisms.js';
+import {cases,rearLock} from './mechanisms.js';
 import * as T from './vendor/three.module.min.js';
 import {artifacts,caseDetails} from './chapters.js';
 import {makeWorkshopArt,roomPalette,workshopGeometry} from './workshop.js';
@@ -683,6 +683,14 @@ export function showView(name){
     const [w,h,d]=activeRecipe.size;
     chosen=name==='top'?[0,1.39,Math.max(8.7,w*1.72),h]:[0,.12,Math.max(8.8,w*1.76),h*.55];
   }
+  if(activeRecipe&&visual.mechanism?.open&&!visual.open){
+    const mount=rearLock(activeRecipe).mount;
+    if(mount==='drawer'&&name==='back')chosen=[Math.PI,1.08,11.7,.48];
+    if(name===mount&&mount!=='drawer'){
+      const [w,h]=activeRecipe.size;
+      chosen=mount==='top'?[0,1.48,w*1.72,h]:[{left:-Math.PI/2,right:Math.PI/2,back:Math.PI,front:0}[mount],.15,Math.max(7.7,w*1.63),h*.46];
+    }
+  }
   if (!chosen)return;
   goal=[...chosen];
   inspectionDistance=chosen[2];
@@ -757,6 +765,9 @@ function projectStops(points){
     return {x:rectangle.left+(point.x+1)*rectangle.width/2,y:rectangle.top+(1-point.y)*rectangle.height/2};
   });
 }
+export function boardCenters(){
+  return projectStops(alternate.hardware.ratchets.map(node=>node.localToWorld(new T.Vector3(0,0,.097))));
+}
 export function sliderPositions(){
   return ready?projectStops(parts.notches.map(notch=>notch.getWorldPosition(new T.Vector3()))):null;
 }
@@ -774,16 +785,11 @@ export function wheelGesture(hit){
     steps={clock:12,ticket:8,mirror:8,cipher:4,crank:1}[type];
     linear=type==='ticket';
   }else if(hit.type==='pawl'){
-    if(activeRecipe.type==='crank'){
-      const rail=projectStops(alternate.hardware.registerStops(hit.index));
-      return {rail,start:visual.mechanism.latches[hit.index]};
-    }
     axle=alternate.hardware.ratchets[hit.index].parent;
     const type=activeRecipe.type;
-    steps={route:10,mirror:8,crank:7,cipher:4,clock:12}[type];
+    steps={mirror:8,clock:12}[type];
     if(!steps)return null;
-
-    if(['route','cipher'].includes(type))sign=-1;
+    linear=type==='clock';
   }else return null;
   const [center,up]=projectStops([0,.3].map(y=>axle.localToWorld(new T.Vector3(0,y,.16))));
   return {center,up,steps,sign,linear};

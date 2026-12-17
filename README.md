@@ -15,7 +15,7 @@ Run `node campaign.test.mjs` with Node.js 22.12 or newer to check progression, s
 ## Layout
 
 - `dist/index.html`, `game.js` and the stylesheets connect the controls, story and scene.
-- `dist/campaign.js`, `chapters.js` and `mechanisms.js` define the puzzles.
+- `dist/campaign.js`, `chapters.js` and `mechanisms.js` define the puzzles. Secondary puzzles include a sliding print, a marble path, fare stamps, linked lamps, a ticket punch, winding drums and a jumping-peg puzzle. The sliding print uses one shared texture in `dist/materials/crossing.png`.
 - `dist/box.js`, `alternate-box.js`, `fittings.js`, `release.js`, `inlay.js` and `workshop.js` draw the scene with the bundled Three.js modules in `dist/vendor/`.
 - `dist/rain.js` draws rain on the workshop window and adds depth to the forest as the camera moves.
 - `dist/joinery.js` builds the case edges and `dist/keepsakes.js` builds the objects inside each box.
