@@ -310,3 +310,12 @@ dialog[data-kind=paper] .journal-list button:is(:hover,[aria-current]){backgroun
   text-shadow:0 2px 6px #130a03;
   pointer-events:none;
 }
+
+.utility #privacy{
+  width:auto;padding:0 6px;border:0;background:none;box-shadow:none;
+  font:italic 1rem var(--reading);text-shadow:0 1px 4px #000;
+  text-decoration:underline;text-underline-offset:4px;text-decoration-color:#edce9080;
+}
+#panel-text a{color:inherit;text-underline-offset:3px}
+#panel-text.privacy-text p{font-size:1rem;line-height:1.35;margin:.7em 0}
+#panel-text.privacy-text+#panel-actions{margin-top:10px;row-gap:0}

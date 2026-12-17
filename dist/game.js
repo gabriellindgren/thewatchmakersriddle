@@ -14,8 +14,14 @@ const originalCameraKeys=cameraKeys.textContent;
 const dialog=$('#panel');
 const status=$('#status');
 
-let campaign;
-try{campaign=campaignRules.readCampaign(window.localStorage)}catch{campaign=campaignRules.newCampaign()}
+const choiceKey='watchmaker-saving';
+const notesKey='watchmaker-show-notes';
+const saveKeys=[campaignRules.storageKey,'hollow-lock-campaign-v2','hollow-lock-save-v1',notesKey];
+let saving=null;
+try{saving=localStorage.getItem(choiceKey)}catch{}
+let campaign=campaignRules.newCampaign();
+if(saving==='on')campaign=campaignRules.readCampaign(localStorage);
+let unsaved=false;
 let state=campaign.levels[campaign.current];
 let chapter=chapters[campaign.current];
 let recipe=cases[campaign.current];
@@ -43,7 +49,13 @@ const chapterNumber=(index)=>String(index+1).padStart(2,'0');
 const chapterLabel=()=> 'BOX '+chapterNumber(campaign.current)+' OF '+chapters.length;
 
 function persist(){
-  try{localStorage.setItem(campaignRules.storageKey,JSON.stringify(campaign))}catch{}
+  unsaved=true;
+  if(saving!=='on')return;
+  try{
+    if(localStorage.getItem(choiceKey)!=='on')return;
+    localStorage.setItem(campaignRules.storageKey,JSON.stringify(campaign));
+    unsaved=false;
+  }catch{storageError()}
 }
 function save(){
   syncBox(state);
@@ -209,6 +221,7 @@ function finishTurn(direction){
   save();
 }
 function displayPanel(kicker,title,paragraphs,controls=[],kind='paper'){
+  $('#panel-text').classList.remove('privacy-text');
   dialog.dataset.kind=kind;
   dialog.scrollTop=0;
   $('#panel-kicker').textContent=kicker;
@@ -543,12 +556,85 @@ function showSidebar(visible){
   sidebarToggle.setAttribute('aria-label',label);
   sidebarToggle.title=label;
 }
-try{showSidebar(localStorage.getItem('watchmaker-show-notes')!=='false')}catch{showSidebar(true)}
+function restoreNotes(){
+  try{showSidebar(localStorage.getItem(notesKey)!=='false')}catch{showSidebar(true)}
+}
+if(saving==='on')restoreNotes();
+else showSidebar(true);
 sidebarToggle.onclick=()=>{
   const visible=sidebar.hidden;
   showSidebar(visible);
-  try{localStorage.setItem('watchmaker-show-notes',String(visible))}catch{}
+  if(saving==='on'){
+    try{localStorage.setItem(notesKey,String(visible))}catch{storageError()}
+  }
 };
+function storageError(){
+  saving='off';
+  displayPanel('PRIVACY','Storage unavailable',[
+    ['Your browser could not update site data. You can keep playing, but changes will not be saved in this tab.']
+  ],[button('Keep playing',()=>dialog.close())]);
+}
+function chooseSaving(enabled,restore=false){
+  try{
+    localStorage.setItem(choiceKey,enabled?'on':'off');
+    saving=enabled?'on':'off';
+    dialog.close();
+    if(!enabled)return;
+    if(restore){
+      campaign=campaignRules.readCampaign(localStorage);
+      restoreNotes();
+      loadChapter(campaign.current);
+    }else{
+      localStorage.setItem(notesKey,String(!sidebar.hidden));
+      persist();
+    }
+  }catch{storageError()}
+}
+function enableSaving(){
+  if(!unsaved)return chooseSaving(true,true);
+  try{
+    if(!saveKeys.slice(0,-1).some(key=>localStorage.getItem(key)!==null))return chooseSaving(true);
+  }catch{return storageError()}
+  displayPanel('PRIVACY','Which game should you keep?',[
+    ['This browser already has a saved game. Replacing it erases the old progress. Resuming it leaves your current game behind.']
+  ],[button('Resume saved game',()=>chooseSaving(true,true)),button('Replace saved game',()=>chooseSaving(true))]);
+}
+function confirmErase(){
+  displayPanel('PRIVACY','Erase saved game?',[
+    ['This removes the saved game and notes setting from this browser. You can keep playing in this tab with saving off.']
+  ],[button('Cancel',privacy),button('Erase saved game',()=>{
+    try{
+      localStorage.setItem(choiceKey,'off');
+      saving='off';
+      for(const key of saveKeys)localStorage.removeItem(key);
+      unsaved=true;
+      dialog.close();
+    }catch{storageError()}
+  })]);
+}
+function privacy(){
+  const first=saving===null;
+  const actions=saving==='on'?[button('Turn off saving',()=>chooseSaving(false))]:
+    [button('Enable saving',enableSaving)];
+  if(first)actions.push(button('Play without saving',()=>chooseSaving(false)));
+  else actions.push(button('Erase saved game…',confirmErase));
+  displayPanel('PRIVACY',first?'Save your place?':saving==='on'?'Saving is on':'Saving is off',[
+    ['Saving lets you resume your game and remembers whether your notes are open. Playing without saving leaves old saves untouched.'],
+    ['Your choice and any saves stay in this browser’s local storage until cleared. Change your choice or erase saves under Privacy.'],
+    ['The game uses no cookies, ads or analytics. GitHub Pages logs IP addresses for security.']
+  ],actions);
+  $('#panel-text').classList.add('privacy-text');
+  const link=document.createElement('a');
+  link.href='https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.textContent='GitHub’s privacy policy';
+  $('#panel-text').lastElementChild.append(' ',link);
+}
+window.addEventListener('storage',event=>{
+  if(event.key===null||event.key===choiceKey&&event.newValue!=='on')saving='off';
+});
+$('#privacy').onclick=privacy;
 $('#letter').onclick=letter;
 $('#audio').onclick=toggleSound;
 // Some browsers require a trusted gesture before starting audible media.
@@ -572,3 +658,4 @@ $('#journal').onclick=journal;
 $('#restart').onclick=restart;
 dialog.addEventListener('click',event=>{if(event.target===dialog||dialog.dataset.kind==='letter')dialog.close()});
 render();
+if(saving===null)privacy();

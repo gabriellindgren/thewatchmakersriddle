@@ -1,6 +1,6 @@
 # The Watchmaker’s Riddle
 
-A browser puzzle game with ten mechanical boxes in a watchmaker’s workshop. Progress is stored locally in the browser.
+A browser puzzle game with ten mechanical boxes in a watchmaker’s workshop. Players can opt into local saves or play without saving. The Privacy menu lets them change that choice or erase saved progress. Only the saving choice is remembered in both modes.
 
 ## Run
 
