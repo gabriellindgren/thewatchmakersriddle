@@ -32,7 +32,7 @@ function syncAudio(){
   updateScore?.(campaign.current,enabled);
 }
 document.addEventListener('visibilitychange',syncAudio);
-let muted=true;
+let muted=false;
 let keyBusy=false;
 let insertedAt=0;
 setChapterAppearance(chapter,campaign.current);
@@ -348,7 +348,8 @@ function restart(){
     save();
   })),button('Keep playing',()=>dialog.close(),{secondary:true})]);
 }
-async function toggleSound(){
+function startSound(){
+  if(muted||document.hidden)return;
   if(!audio){
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio){
@@ -359,10 +360,21 @@ async function toggleSound(){
     updateScore=createScore(audio);
     effects=createEffects(audio);
   }
-  muted=!muted;
-  const resume=audio.resume();
+  if(audio.state!=='running')audio.resume().catch(()=>{});
   syncAudio();
-  try{await resume}catch{muted=true;syncAudio()}
+}
+function unlockSound(event){
+  if(event.target.closest?.('#audio')||muted)return;
+  if(event.type==='pointerdown'&&event.pointerType!=='mouse')return;
+  startSound();
+  if(audio?.state==='running'){
+    for(const type of soundGestures)document.removeEventListener(type,unlockSound,true);
+  }
+}
+function toggleSound(){
+  muted=!muted;
+  if(muted)syncAudio();
+  else startSound();
   $('#audio').innerHTML=icon(muted?'muted':'sound');
   $('#audio').title=muted?'Unmute sound':'Mute sound';
   $('#audio').setAttribute('aria-label',$('#audio').title);
@@ -539,6 +551,10 @@ sidebarToggle.onclick=()=>{
 };
 $('#letter').onclick=letter;
 $('#audio').onclick=toggleSound;
+// Some browsers require a trusted gesture before starting audible media.
+const soundGestures=['pointerdown','pointerup','keydown','click'];
+for(const type of soundGestures)document.addEventListener(type,unlockSound,true);
+startSound();
 $('#fullscreen').onclick=async()=>{
   try{
     if(document.fullscreenElement)await document.exitFullscreen();

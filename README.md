@@ -4,7 +4,7 @@ A browser puzzle game with ten mechanical boxes in a watchmaker’s workshop. Pr
 
 ## Run
 
-From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Open http://127.0.0.1:8000/ in a browser with WebGL 2. Sound starts muted.
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Open http://127.0.0.1:8000/ in a browser with WebGL 2. Sound is on by default. If the browser blocks autoplay, playback starts on the first interaction. Muting lasts until the page reloads.
 
 The static files in `dist/` are the editable source. No build, package installation or external asset server is required.
 
