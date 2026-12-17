@@ -17,6 +17,7 @@ Run `node campaign.test.mjs` with Node.js 22.12 or newer to check progression, s
 - `dist/index.html`, `game.js` and the stylesheets connect the controls, story and scene.
 - `dist/campaign.js`, `chapters.js` and `mechanisms.js` define the puzzles.
 - `dist/box.js`, `alternate-box.js`, `fittings.js`, `inlay.js` and `workshop.js` draw the scene with the bundled Three.js modules in `dist/vendor/`.
+- `dist/rain.js` draws rain on the workshop window and adds depth to the forest as the camera moves.
 - `dist/joinery.js` builds the case edges and `dist/keepsakes.js` builds the objects inside each box.
 - `dist/materials/`, `dist/workshop.webp` and `dist/type/` contain artwork and fonts. `tools/vale.py` is the optional font generation script.
 - `dist/music/` contains four chapter tracks. `dist/sounds/` contains the ambient recordings and interaction effects.

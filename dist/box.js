@@ -1,4 +1,5 @@
 import {setKeepsake} from './keepsakes.js';
+import {weatheredGlass} from './rain.js';
 import {makeCandle} from './candle.js';
 import {drawDial} from './regulator.js';
 import {buildAlternate} from './alternate-box.js';
@@ -241,6 +242,7 @@ function buildWorkshop(){
     const material=style.unlit?new T.MeshBasicMaterial(options):new T.MeshStandardMaterial({
       ...options,roughness:.82,bumpMap:map??null,bumpScale:name==='floor'?.031:.014
     });
+    if(name==='glass')parts.rain=weatheredGlass(material);
     materials.set(name,material);
   }
   for(const {material,position,size,shape,rotation=[0,0]} of workshopGeometry()){
@@ -259,6 +261,11 @@ function buildWorkshop(){
     prop.receiveShadow=material!=='glass';
     prop.castShadow=Boolean(d);
   }
+  // The brass pivot and thumb lever stand proud of the sash rail.
+  for(const x of [1.43,1.77])cylinder(scene,x,3.45,-17.612,.027,.02,lightGold,16).rotation.x=Math.PI/2;
+  cylinder(scene,1.6,3.47,-17.58,.087,.13,bronze,32).rotation.x=Math.PI/2;
+  block(scene,1.74,3.51,-17.51,.34,.058,.056,gilt,.022).rotation.z=.28;
+  cylinder(scene,1.89,3.55,-17.51,.048,.075,lightGold,20).rotation.x=Math.PI/2;
   parts.flicker=makeCandle(scene);
   const moonlight=new T.DirectionalLight(0x7394a1,.27);
   moonlight.position.set(1.6,6,-13);
@@ -545,6 +552,7 @@ function startWebGL(){
     if(canvas.clientWidth<2||canvas.clientHeight<2)return;
     if(now-last<25)return;
     try{
+      if(resizePending){size();resizePending=false}
       draw(now);
     }catch(error){
       showWebGLMessage(error);
@@ -590,6 +598,7 @@ function startWebGL(){
 
     parts.innerLight.intensity=T.MathUtils.lerp(parts.innerLight.intensity,visual.open?5.8:0,a);
     parts.seal.material=visual.seal>0?glow:gilt;
+    parts.rain.value=reduce?0:now*.001;
     parts.flicker(reduce?0:now);
     lamp.intensity=reduce?24:24+Math.sin(now*.002)*.75+Math.sin(now*.0063)*.65;
     if(renderer.getContext().isContextLost())return;
@@ -608,7 +617,9 @@ function startWebGL(){
     const ratio=Math.min(2,Math.max(1.4,devicePixelRatio),Math.sqrt(5000000/(w*h)),edge/w,edge/h);
     renderer.setDrawingBufferSize(w,h,ratio);
   }
-  const observer=new ResizeObserver(size);
+  // Resizing clears WebGL. Only resize immediately before painting a frame.
+  let resizePending=false;
+  const observer=new ResizeObserver(()=>{resizePending=true});
   const lost=event=>{
     event.preventDefault();
     interrupted=true;

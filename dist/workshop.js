@@ -57,13 +57,27 @@ export function workshopGeometry(){
 
   // Inset glazing and separate jambs, sill and mullions on the back wall.
   const windowX=1.6, windowY=4.05;
-  solid('shadow',windowX,windowY,-18.58,7.06,9.21,.70);
-  plane('glass',windowX,windowY,-18.216,6.48,8.54);
-  for(const x of [windowX-3.41,windowX+3.41])solid('frame',x,windowY,-17.94,.39,9.23,.57);
-  for(const y of [windowY-4.50,windowY+4.54])solid('oak',windowX,y,-17.88,7.29,.40,.66);
-  solid('oak',windowX,windowY-4.66,-17.63,7.69,.27,1.19);
-  solid('frame',windowX,windowY,-17.88,.22,8.98,.44);
-  solid('frame',windowX,windowY-.63,-17.85,6.69,.24,.39);
+  solid('shadow',windowX,windowY,-18.80,7.06,9.21,.26);
+  plane('glass',windowX,windowY,-18.62,6.48,8.54);
+  for(const sign of [-1,1]){
+    const x=windowX+sign*3.42,y=windowY+sign*4.48;
+    solid('frame',x,windowY,-18.21,.42,9.36,1.31);
+    solid('oak',x,windowY,-17.53,.50,9.36,.14);
+    solid('frame',x+sign*.24,windowY,-17.44,.095,9.36,.11);
+    solid('oak',x-sign*.25,windowY,-18.34,.14,8.66,.47);
+    solid('oak',windowX,y,-18.15,6.43,.44,1.24);
+    solid('frame',windowX,y-sign*.22,-18.33,6.22,.13,.45);
+    solid('oak',windowX+sign*.102,windowY,-18.42,.06,8.50,.24);
+    solid('oak',windowX,windowY-.63+sign*.12,-18.41,6.26,.05,.22);
+  }
+  solid('oak',windowX,windowY-4.66,-17.63,7.84,.27,1.70);
+  solid('frame',windowX,windowY-4.86,-17.48,7.57,.14,1.15);
+  solid('frame',windowX,windowY,-18.24,.17,8.50,.72);
+  solid('oak',windowX,windowY,-17.86,.098,8.50,.07);
+  solid('frame',windowX,windowY-.63,-18.19,6.29,.21,.78);
+  solid('oak',windowX,windowY-.63,-17.76,6.29,.12,.08);
+  // A tarnished sash catch on the meeting rail.
+  solid('brass',windowX,windowY-.60,-17.68,.46,.12,.10);
 
   // The shelves, books and door have thickness and reveal different edges during the orbit.
   const palette=['red','green','ochre','blue','frame'];
@@ -237,7 +251,7 @@ export async function makeWorkshopArt(wood){
     }else ctx.drawImage(wood,0,0,w,h);
     fill(ctx,'#92624821',0,0,w,h);
   });
-  const forest=paint(460,570,(ctx,w,h)=>{
+  const forest=paint(640,844,(ctx,w,h)=>{
     fill(ctx,'#263738',0,0,w,h);
     if(nightForest){
       const cover=Math.max(w/nightForest.naturalWidth,h/nightForest.naturalHeight);

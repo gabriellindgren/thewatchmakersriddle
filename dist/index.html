@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#16110e">
 <meta name="description" content="A 3D puzzle-box mystery in ten chapters. Open a watchmaker’s locked boxes and follow the trail he left inside.">
 <title>The Watchmaker’s Riddle</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="interface.css?v=7">
+<link rel="stylesheet" href="interface.css?v=8">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -38,22 +38,24 @@
     </div>
   </header>
   <main class="game">
-    <aside id="case-notes" class="ledger" aria-labelledby="chapter-title">
-      <div class="ledger-entry">
-        <p id="chapter-count" class="eyebrow">Box I</p>
-        <h2 id="chapter-title">The Green Stone</h2>
-        <svg class="flourish" aria-hidden="true" viewBox="0 0 170 20">
-          <path d="M1 10Q31 9 56 10C80 13 74 1 68 5S75 17 85 10C95 3 102 1 102 6S89 14 84 10C74 3 68 1 68 6S80 15 85 10C95 3 102 3 102 6S101 13 114 10L169 10"/>
-          <path d="M85 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor"/>
-        </svg>
-        <p id="arrival"></p>
-        <button id="letter" class="bench-note" aria-label="Read the watchmaker’s note">
-          <img alt="" src="materials/letter.webp" draggable="false">
-          <span id="note-label">A note tied to the parcel</span>
-        </button>
-      </div>
-      <div class="workshop-sketch" aria-hidden="true"></div>
-    </aside>
+    <div class="notes-track"><div class="notes-slide">
+      <aside id="case-notes" class="ledger" aria-labelledby="chapter-title">
+        <div class="ledger-entry">
+          <p id="chapter-count" class="eyebrow">Box I</p>
+          <h2 id="chapter-title">The Green Stone</h2>
+          <svg class="flourish" aria-hidden="true" viewBox="0 0 170 20">
+            <path d="M1 10Q31 9 56 10C80 13 74 1 68 5S75 17 85 10C95 3 102 1 102 6S89 14 84 10C74 3 68 1 68 6S80 15 85 10C95 3 102 3 102 6S101 13 114 10L169 10"/>
+            <path d="M85 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor"/>
+          </svg>
+          <p id="arrival"></p>
+          <button id="letter" class="bench-note" aria-label="Read the watchmaker’s note">
+            <img alt="" src="materials/letter.webp" draggable="false">
+            <span id="note-label">A note tied to the parcel</span>
+          </button>
+        </div>
+        <div class="workshop-sketch" aria-hidden="true"></div>
+      </aside>
+    </div></div>
     <section id="stage" aria-label="Workbench">
       <div class="room"></div><div class="shade"></div>
       <div class="playfield" role="region" aria-label="Interactive 3D walnut puzzle box" aria-describedby="camera-keys" tabindex="0">
@@ -84,19 +86,20 @@
     "./joinery.js": "./joinery.js?v=5",
     "./keepsakes.js": "./keepsakes.js?v=5",
     "./alternate-box.js": "./alternate-box.js?v=5",
-    "./box.js": "./box.js?v=5",
+    "./box.js": "./box.js?v=6",
     "./campaign.js": "./campaign.js?v=5",
     "./candle.js": "./candle.js?v=5",
     "./chapters.js": "./chapters.js?v=5",
     "./effects.js": "./effects.js?v=5",
     "./fittings.js": "./fittings.js?v=5",
-    "./game.js": "./game.js?v=8",
+    "./game.js": "./game.js?v=9",
     "./inlay.js": "./inlay.js?v=5",
     "./mechanisms.js": "./mechanisms.js?v=6",
     "./music.js": "./music.js?v=5",
     "./pinch.js": "./pinch.js?v=5",
+    "./rain.js": "./rain.js?v=1",
     "./regulator.js": "./regulator.js?v=5",
-    "./workshop.js": "./workshop.js?v=5"
+    "./workshop.js": "./workshop.js?v=6"
   }
 }
 </script>
