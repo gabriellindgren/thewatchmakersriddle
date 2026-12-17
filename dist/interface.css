@@ -319,3 +319,4 @@ dialog[data-kind=paper] .journal-list button:is(:hover,[aria-current]){backgroun
 #panel-text a{color:inherit;text-underline-offset:3px}
 #panel-text.privacy-text p{font-size:1rem;line-height:1.35;margin:.7em 0}
 #panel-text.privacy-text+#panel-actions{margin-top:10px;row-gap:0}
+.privacy-text summary{cursor:pointer;padding:6px 0;font:italic 1rem var(--reading);color:#58361f;text-decoration:underline;text-underline-offset:3px}

@@ -618,10 +618,9 @@ function privacy(){
     [button('Enable saving',enableSaving)];
   if(first)actions.push(button('Play without saving',()=>chooseSaving(false)));
   else actions.push(button('Erase saved game…',confirmErase));
-  displayPanel('PRIVACY',first?'Save your place?':saving==='on'?'Saving is on':'Saving is off',[
-    ['Saving lets you resume your game and remembers whether your notes are open. Playing without saving leaves old saves untouched.'],
-    ['Your choice and any saves stay in this browser’s local storage until cleared. Change your choice or erase saves under Privacy.'],
-    ['The game uses no cookies, ads or analytics. GitHub Pages logs IP addresses for security.']
+  displayPanel(first?'WORKSHOP JOURNAL':'PRIVACY',first?'Save your place?':saving==='on'?'Saving is on':'Saving is off',[
+    ['Return to the workshop where you left off. This browser can remember your progress and whether your notes are open.'],
+    ['Your choice and any saves stay in this browser until cleared. You can change your choice or erase saves under Privacy.']
   ],actions);
   $('#panel-text').classList.add('privacy-text');
   const link=document.createElement('a');
@@ -629,7 +628,15 @@ function privacy(){
   link.target='_blank';
   link.rel='noopener noreferrer';
   link.textContent='GitHub’s privacy policy';
-  $('#panel-text').lastElementChild.append(' ',link);
+  const notice=document.createElement('p');
+  notice.append('Playing without saving leaves old saves untouched. The game uses local storage and has no cookies, ads or analytics. GitHub Pages logs IP addresses for security. ',link);
+  if(first){
+    const details=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent='Privacy details';
+    details.append(summary,notice);
+    $('#panel-text').append(details);
+  }else $('#panel-text').append(notice);
 }
 window.addEventListener('storage',event=>{
   if(event.key===null||event.key===choiceKey&&event.newValue!=='on')saving='off';
