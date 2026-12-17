@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#16110e">
 <meta name="description" content="A 3D puzzle-box mystery in ten chapters. Open a watchmaker’s locked boxes and follow the trail he left inside.">
 <title>The Watchmaker’s Riddle</title>
-<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="watch-dial.png" sizes="64x64" type="image/png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="interface.css?v=8">
+<link rel="stylesheet" href="interface.css?v=9">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -38,7 +38,7 @@
     </div>
   </header>
   <main class="game">
-    <div class="notes-track"><div class="notes-slide">
+    <div class="notes-track">
       <aside id="case-notes" class="ledger" aria-labelledby="chapter-title">
         <div class="ledger-entry">
           <p id="chapter-count" class="eyebrow">Box I</p>
@@ -55,7 +55,7 @@
         </div>
         <div class="workshop-sketch" aria-hidden="true"></div>
       </aside>
-    </div></div>
+    </div>
     <section id="stage" aria-label="Workbench">
       <div class="room"></div><div class="shade"></div>
       <div class="playfield" role="region" aria-label="Interactive 3D walnut puzzle box" aria-describedby="camera-keys" tabindex="0">
@@ -92,7 +92,7 @@
     "./chapters.js": "./chapters.js?v=5",
     "./effects.js": "./effects.js?v=5",
     "./fittings.js": "./fittings.js?v=5",
-    "./game.js": "./game.js?v=9",
+    "./game.js": "./game.js?v=10",
     "./inlay.js": "./inlay.js?v=5",
     "./mechanisms.js": "./mechanisms.js?v=6",
     "./music.js": "./music.js?v=5",

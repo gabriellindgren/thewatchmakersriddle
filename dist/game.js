@@ -548,9 +548,14 @@ canvas.addEventListener('keydown',event=>{
 });
 const sidebar=$('#case-notes');
 const sidebarToggle=$('#sidebar-toggle');
+const workbenchLayout=sidebar.closest('.game');
+// The phone layout puts the page above the box. Measure it only when its content changes.
+new ResizeObserver(([entry])=>{
+  workbenchLayout.style.setProperty('--notes-offset',entry.contentRect.height*.425+'px');
+}).observe(sidebar.parentElement);
 function showSidebar(visible){
   sidebar.inert=!visible;
-  sidebar.closest('.game').classList.toggle('ledger-hidden',!visible);
+  workbenchLayout.classList.toggle('ledger-hidden',!visible);
   sidebarToggle.setAttribute('aria-expanded',String(visible));
   const label=visible?'Hide case notes':'Show case notes';
   sidebarToggle.setAttribute('aria-label',label);
@@ -562,7 +567,7 @@ function restoreNotes(){
 if(saving==='on')restoreNotes();
 else showSidebar(true);
 sidebarToggle.onclick=()=>{
-  sidebar.closest('.game').classList.add('notes-motion');
+  workbenchLayout.classList.add('notes-motion');
   const visible=sidebar.inert;
   showSidebar(visible);
   if(saving==='on'){
