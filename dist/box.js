@@ -520,7 +520,7 @@ function showWebGLMessage(error){
   ready=false;
   stopWebGL?.();
   if(error)console.error('Workshop renderer failed',error);
-  startup.hidden=false;
+  stage.classList.remove('orbit-room');
   startup.textContent=error?'The workshop could not be drawn. Reload to try again.':
     'The workbench needs WebGL 2. Open the game in a browser with hardware acceleration enabled.';
 }
@@ -606,7 +606,6 @@ function startWebGL(){
     if(!visible){
       visible=true;
       stage.classList.add('orbit-room');
-      startup.hidden=true;
     }
   }
   function size(){
@@ -625,7 +624,7 @@ function startWebGL(){
     interrupted=true;
     cancelAnimationFrame(frame);
     startup.textContent='Restoring the workshop…';
-    startup.hidden=false;
+    stage.classList.remove('orbit-room');
   };
   // Three restores its internal resources first. Resume the existing scene
   // so an interruption never changes the chapter or the camera.

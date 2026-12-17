@@ -8,7 +8,7 @@
 <title>The Watchmaker’s Riddle</title>
 <link rel="icon" href="watch-dial.png" sizes="64x64" type="image/png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="interface.css?v=9">
+<link rel="stylesheet" href="interface.css?v=10">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -86,7 +86,7 @@
     "./joinery.js": "./joinery.js?v=5",
     "./keepsakes.js": "./keepsakes.js?v=5",
     "./alternate-box.js": "./alternate-box.js?v=5",
-    "./box.js": "./box.js?v=6",
+    "./box.js": "./box.js?v=7",
     "./campaign.js": "./campaign.js?v=5",
     "./candle.js": "./candle.js?v=5",
     "./chapters.js": "./chapters.js?v=5",
@@ -109,7 +109,7 @@
     await import('./game.js');
   }catch(error){
     console.error('Workshop startup failed',error);
-    startup.hidden=false;
+    document.querySelector('#stage').classList.remove('orbit-room');
     startup.textContent=location.protocol==='file:'?
       'Open the game through its local web server.':
       'The workshop could not load. Reload the page to try again.';
