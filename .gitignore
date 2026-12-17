@@ -12,7 +12,6 @@ Secrets.xcconfig
 credentials.json
 .netrc
 .npmrc
-.claude/settings.local.json
 .DS_Store
 *.swp
 .idea/
@@ -29,4 +28,19 @@ DerivedData/
 
 # Local-only progress reset
 /dist/reset-local.html
+
+# Local agent instructions and settings
+[Aa][Gg][Ee][Nn][Tt][Ss].md
+AGENTS.override.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.agents/
+.claude/
+.codex/
+.cursor/
+.cursorrules
+.gemini/
 /.openai/
+.github/copilot-instructions.md
+.github/instructions/
