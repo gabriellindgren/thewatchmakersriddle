@@ -13,7 +13,7 @@ export const caseDetails = [
   {stain:'#7c7c62', engraving:'FERRY TARIFF', note:'The ferryman’s ledger'},
   {stain:'#a06b58', engraving:'FOR IDA', note:'The sketch of the seals'},
   {stain:'#587267', engraving:'COAST LINE', note:'A marked tram timetable'},
-  {stain:'#726448', engraving:'6.20', note:'The embroidered corner'},
+  {stain:'#726448', engraving:'E. VALE', note:'The embroidered corner'},
   {stain:'#b39567', engraving:'E. VALE · WATCH REPAIR', note:'A note under the latch'}
 ];
 
@@ -21,7 +21,7 @@ export const chapters = [
   {
     title:'The Green Stone', object:'A green stone', finish:'#c18d59', stone:'#75a794',
     arrival:'Eleven years after the funeral, the man who bought your father’s shop sends you a parcel. Inside is a walnut box with three dials and a note in your father’s hand.',
-    note:'Ida called them the three little skies. I stamped them beside my name. She always read them from the far end, the way they looked in her mirror.',
+    note:'I wrote a word without letters beside my name. It has three lights, yet only one can warm your hands. Ida could read it from her looking glass. I kept an equal share of each light for her.',
     plate:'Three marks beneath the maker’s name.', stamp:[0,2,1], dials:[1,2,0], path:[3], simple:true,
     nudge:'The watchmaker signed this box on the back.',
     discovery:'You set this pebble on his bench when you were six. He told you it was too big for a watch and put it in his apron anyway.',
@@ -107,7 +107,7 @@ export const chapters = [
   },
   {
     title:'Leave the Door Open', object:'A blank postcard', finish:'#cfb282', stone:'#91c4a4',
-    arrival:'Four keepsakes are set into the lid. Their names appear again below a brass escutcheon.',
+    arrival:'Four keepsakes are set into the lid. A narrow track runs along the far side of the case.',
     note:'For the dials, turn our first opening around. Start with the sun and end with the moon. The middle dial drives both outer dials. For the drawer, walk the old crossing and come back the way you came. Turn the key with time, against it, then with it twice.',
     plate:'The first box read Moon, Star, Sun. The walk is Pump, Bridge, Mill, Gate, Mill, Bridge, Pump. I Pump, II Mill, III Bridge, IV Gate.',
     stamp:[1,2,0], dials:[0,2,1], links:[[],[0,2],[]], path:[0,2,1,3,1,2,0], heart:['R','L','R','R'],

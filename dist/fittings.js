@@ -2,7 +2,7 @@ import {makeRelease} from './release.js';
 import {fittingBlock} from './joinery.js';
 import {engraving,instrument} from './inlay.js';
 import * as T from './vendor/three.module.min.js';
-import {initialLock,corners,fares,rearLock,slotDisplay,tokenOrder} from './mechanisms.js';
+import {needsTile,secondaryReady,initialLock,corners,fares,rearLock,slotDisplay,tokenOrder} from './mechanisms.js';
 
 const quarter=Math.PI/2;
 function add(parent,object,x=0,y=0,z=0){
@@ -345,7 +345,7 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     tray.rotation.set(drawer?0:-quarter,Math.PI,0,'YXZ');
     // The faceplate folds down on its bottom hinge before the movement advances.
     hinge=group(mountPoint,0,-.55,.123);
-    if(linked){
+    if(!drawer){
       const shutter=group(hinge,0,.55,0);
       block(shutter,trim,0,0,0,rearWidth+.09,1.14,.074);
       block(shutter,body,0,0,.034,rearWidth,1.08,.044);
@@ -464,9 +464,18 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     }));
   }
   const clasp=release.seat;
-  let mechanism,open,initialized=false,catchPress=0;
+  let mechanism,open,initialized=false,catchPress=0,exposed=false;
+  let tileWasSeated=false;
+  function advanceBoard(step){
+    exposed=animate(mechanism.open?mechanism.latches:rest,step,mechanism.open,mechanism.tileSeated);
+  }
   return {
     controls,ratchets,clasp,tray,
+    accepts(type){
+      if(type==='tile')return !open&&exposed&&needsTile(recipe,mechanism);
+      if(type==='pawl'||type==='catch')return !open&&exposed&&secondaryReady(recipe,mechanism);
+      return true;
+    },
     controlAt(index){return controls[controlShape==='tokens'?initialTiles.indexOf(order[index]):index]},
     press(index){
       this.controlAt(index).press=1;
@@ -482,7 +491,9 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     },
     update(state){
       mechanism=state.mechanism;open=state.open;
-      if(animate&&!initialized){animate(mechanism.open?mechanism.latches:rest,1,mechanism.open);initialized=true}
+      if(mechanism.tileSeated&&!tileWasSeated)exposed=false;
+      tileWasSeated=mechanism.tileSeated;
+      if(animate&&!initialized){advanceBoard(1);initialized=true}
       levels.forEach((write,i)=>write(String(mechanism.values[i])));
       echoPins.forEach((write,i)=>write(labels[mechanism.echo[i]]??'·'));
       if(mechanism.open)readouts.forEach((write,i)=>write(alphabet?.[mechanism.latches[i]]??String(mechanism.latches[i])));
@@ -553,11 +564,12 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
       });
       const revealed=mechanism.open&&!open;
       if(animate){
-        animate(mechanism.open?mechanism.latches:rest,step,mechanism.open);
+        advanceBoard(step);
       }else{
         hinge.rotation.x=lerp(hinge.rotation.x,revealed?1.48:0);
-        tray.position.z=drawer?lerp(tray.position.z,revealed?1.71:0):controlShape==='whistle'?.08:
+        tray.position.z=drawer?lerp(tray.position.z,revealed?1.71:0):
           -.33+.41*T.MathUtils.smoothstep(hinge.rotation.x,.52,1.47);
+        exposed=revealed&&(drawer?tray.position.z>1.63:hinge.rotation.x>1.40);
         tray.visible=drawer?(!open||tray.position.z>.02):tray.position.z>-.31;
       }
       const count=mechanism.entered.length;
@@ -616,7 +628,32 @@ function buildBoard(root,cover,recipe,kit){
   const ratchets=[],animations=[];
   const engaged=[];
   // Before the first lock clears, the working pieces sit under spring tension.
-  let travel=0;
+  let travel=0,seated=0;
+  // Roll the protective slats into the rim, leaving no loose panel over the controls.
+  function shutter(parent,x,y,z,w,h,vertical,reverse){
+    const count=Math.ceil((vertical?h:w)/.14);
+    const pitch=(vertical?h:w)/count;
+    const sign=reverse?-1:1;
+    for(let i=0;i<count;i++){
+      const blade=group(parent,x,y,z);
+      block(blade,body,0,0,0,vertical?w:pitch+.002,vertical?pitch+.002:h,.04);
+      for(const end of [-1,1]){
+        block(blade,trim,vertical?end*(w/2-.05):0,vertical?0:end*(h/2-.05),.022,
+          vertical?.028:pitch,vertical?pitch:.028,.009);
+      }
+      engaged.push(t=>{
+        const remaining=Math.max(0,Math.min(1,i+1-t*count));
+        blade.visible=remaining>0;
+        const offset=sign*(i+1-remaining/2-count/2)*pitch;
+        if(vertical){blade.position.y=y+offset;blade.scale.y=remaining}
+        else{blade.position.x=x+offset;blade.scale.x=remaining}
+      });
+    }
+  }
+  if(type!=='route'){
+    const z={crank:.198,pins:.245,cipher:.213,ticket:.241,tokens:.207}[type];
+    shutter(face,0,0,z,width-.03,height-.035,top||type==='pins',type==='cipher'||type==='ticket');
+  }
   function target(i,x,y){
     return ratchets[i]=group(face,x,y,.078);
   }
@@ -626,6 +663,7 @@ function buildBoard(root,cover,recipe,kit){
   const release=makeRelease(tray,type,0,{brass:trim,edge:bright,steel:silver,dark:fixture,wood:body,jewel});
   const clasp=release.seat;
   clasp.position.set(-width/2+.38,.083,0);
+  engaged.push(t=>{clasp.visible=t>.95});
   const label=(x,y,text,width,height)=>inscription(group(face,x,y,.122),0,.012,width,height)(text);
   const mix=T.MathUtils.lerp;
   if(type==='route'){
@@ -662,6 +700,33 @@ function buildBoard(root,cover,recipe,kit){
       mesh(tile,plane,art,0,0,.038);
       tiles.push(tile);
     }
+    // The bridge fragment rests under a separate shutter on the rear wall.
+    const pocket=group(root,0,h*.48,-d/2-.13);
+    pocket.rotation.y=Math.PI;
+    block(pocket,body,0,0,-.041,1.05,.86,.157);
+    block(pocket,trim,0,0,.052,.96,.774,.042);
+    block(pocket,enamel,0,0,.082,.89,.706,.031);
+    for(const sign of [-1,1]){
+      cylinder(pocket,bright,.039,.025,sign*.383,0,.109);
+      block(pocket,fixture,sign*.383,0,.124,.05,.009,.006).rotation.z=sign*.63;
+    }
+    const loose=tiles[4].clone();
+    pocket.add(loose);
+    loose.traverse(obj=>{if(obj.isMesh)hit(obj,'tile')});
+    shutter(pocket,0,0,.241,.91,.72,true,false);
+    const socket=ratchets[1];
+    const rim=group(socket,0,0,.046);
+    for(const sign of [-1,1]){
+      block(rim,bright,sign*.15,0,0,.017,.31,.012);
+      block(rim,bright,0,sign*.15,0,.31,.017,.012);
+    }
+    engaged.push(t=>{
+      loose.visible=t>.01&&seated<.36;
+      loose.position.z=.145+.044*t+.33*seated;
+      rim.visible=seated<.95;
+      tiles[4].visible=seated>.36;
+      tiles[4].position.z=.149+.34*(1-seated);
+    });
     animations.push((a,t)=>tiles.forEach((tile,i)=>{
       const index=a.indexOf(i),p=ratchets[index].position;
       tile.position.x=mix(tile.position.x,p.x,t);
@@ -709,6 +774,11 @@ function buildBoard(root,cover,recipe,kit){
       stamp.rotation.y=angle;
       stamp.translateZ((i===1?w:d)/2+.121);
       stamp.translateX(i===0?.73:i===3?-.73:0);
+      const cap=group(stamp,0,-.257,.082);
+      cylinder(cap,body,.262,.036,0,.257,0);
+      cylinder(cap,trim,.16,.03,0,.257,.027);
+      cylinder(cap,fixture,.123,.032,0,.257,.034);
+      engaged.push(t=>{cap.rotation.x=t*1.63});
       cylinder(stamp,trim,.255,.052);
       cylinder(stamp,fixture,.222,.038,0,0,.029);
       inscription(stamp,0,.056,.355,.193)(fares[i].join(' '));
@@ -788,9 +858,11 @@ function buildBoard(root,cover,recipe,kit){
     }));
   }
   ratchets.forEach(mark);
-  return {ratchets,tray,release,animate(a,t,active){
+  return {ratchets,tray,release,animate(a,t,active,hasTile){
     travel=mix(travel,Number(active),t);
+    seated=mix(seated,hasTile?1:0,t);
     engaged.forEach(fn=>fn(travel));
     animations.forEach(fn=>fn(a,t));
+    return travel>.99&&(!hasTile||seated>.96);
   }};
 }

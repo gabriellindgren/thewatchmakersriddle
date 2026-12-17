@@ -419,6 +419,11 @@ function build(){
   const sideCover=group(drawer,2.292,0,0,Math.PI/2);
   target(plate(sideCover,0,1.22,.037,2.19,.85,.11,frame),'side');
   border(sideCover,1.22,.10,2.03,.69,bronze);
+  // The drawer front folds down only once the sky dials line up.
+  parts.slideDoor=group(sideCover,0,.901,.343);
+  plate(parts.slideDoor,0,.32,0,1.98,.65,.065,walnut);
+  border(parts.slideDoor,.32,.039,1.87,.55,bronze);
+  for(const x of [-.84,.84])screw(parts.slideDoor,x,.32,.043,.039);
   const slideTrack=plate(sideCover,0,1.22,.118,1.69,.325,.058,black);
   target(slideTrack,'side');
   plate(sideCover,0,1.22,.153,1.49,.098,.027,bronze);
@@ -607,6 +612,7 @@ function startWebGL(){
     }
     alternate?.tick(a*.78);
     parts.dials.forEach((wheel,i)=>wheel.rotation.z=T.MathUtils.lerp(wheel.rotation.z,dialTurns[i]*Math.PI/2,a));
+    parts.slideDoor.rotation.x=T.MathUtils.lerp(parts.slideDoor.rotation.x,visual.seal?1.54:0,a);
     parts.slider.position.x=T.MathUtils.lerp(parts.slider.position.x,-.61+(sliderPreview??visual.slide)*.404,a);
     parts.countingTray.position.z=T.MathUtils.lerp(parts.countingTray.position.z,visual.seal>=1?1.17:0,a*.69);
     parts.drawer.position.x=T.MathUtils.lerp(parts.drawer.position.x,visual.seal>=2?1.45:0,reduce?1:a*.73);
@@ -817,5 +823,8 @@ export function pick(x,y){
   const hit=hits.find(item=>item.object.userData.hit);
   if(!hit)return null;
   if(hit.distance-(hits[0]?.distance??hit.distance)>=.17)return null;
-  return hit.object.userData.hit;
+  const action=hit.object.userData.hit;
+  if(alternate&&!alternate.hardware.accepts(action.type))return null;
+  if(!alternate&&['slider','notch'].includes(action.type)&&parts.slideDoor.rotation.x<1.46)return null;
+  return action;
 }

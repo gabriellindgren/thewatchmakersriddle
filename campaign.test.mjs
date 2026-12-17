@@ -1,19 +1,64 @@
 import assert from 'node:assert/strict';
 import {chapters,artifacts} from './dist/chapters.js';
-import {cases,playMechanism,footprint,rearLock,rearUnlocked,turnPawl} from './dist/mechanisms.js';
+import {cases,mechanismState,collectTile,playMechanism,footprint,rearLock,rearUnlocked,turnPawl} from './dist/mechanisms.js';
 import {newCampaign,chooseChapter,dial,move,takeKey,keyTurn,readCampaign,releaseRear} from './dist/campaign.js';
 
 const lockTurns={
   route:[1, 2, 5, 4, 3, 6, 7, 4, 1, 0, 3, 4, 5, 8],
-  mirror:[0,0,0,1,2],
+  mirror:[0,0,0,0,0,1,1,1,1,1,1,1,2,2],
   crank:[4, 8, 12, 13, 9, 5, 1, 2, 3, 7, 6, 10, 11, 15, 14],
-  whistle:[1,1,2,0],
+  whistle:[1,1,0,2],
   cipher:[7, 2, 8, 4],
   pins:[0, 1, 3, 4, 5, 6],
   ticket:[0,2,4,5],
   clock:[0,0,0,1,1,1,1,1,1,2,2],
   tokens:[2, 4, 5, 3, 1, 0, 2, 4, 6, 5, 3, 1, 2, 4, 3]
 };
+// Solve the numerical and ordering clues independently of the interaction scripts.
+// A second possible answer is a writing error even if the lock rejects it.
+function unique(values,count,rule){
+  let rows=[[]];
+  for(let i=0;i<count;i++)rows=rows.flatMap(row=>values.map(v=>[...row,v]));
+  const matches=rows.filter(row=>rule(...row));
+  assert.equal(matches.length,1,JSON.stringify(matches));
+  return matches[0];
+}
+function verifyClue(type,sequence){
+  const recipe=cases.find(c=>c?.type===type);
+  const state=mechanismState();
+  for(const i of sequence)playMechanism(recipe,state,i);
+  assert.ok(state.open,type);
+  return state;
+}
+const range=n=>Array.from({length:n},(_,i)=>i);
+const repeat=(n,i)=>Array(n).fill(i);
+const [low,high]=unique(range(8).map(n=>n+1),2,(a,b)=>a<b&&a*b===16);
+verifyClue('mirror',[...repeat(low-1,0),...repeat(high-1,1)]);
+const teeth=unique([3,4,6],5,(...sides)=>
+  sides[0]===6&&new Set(sides).size===3&&sides.reduce((a,b)=>a+b)===22&&
+  sides.every((n,i)=>sides.every((m,j)=>n!==m||i===j||Math.abs(i-j)===3)));
+verifyClue('crank',teeth.flatMap(n=>[[4,6,3].indexOf(n),3]));
+const runs=unique([1,2,3],4,(a,b,c,d)=>a+b+c+d===8&&a===3*b&&b===1&&c===d);
+verifyClue('whistle',runs.flatMap((n,i)=>repeat(n,1-i%2)));
+assert.deepEqual(lockTurns.whistle,runs.reverse().map(n=>n-1));
+const shift=3;
+verifyClue('cipher',[...repeat(shift,0),...[1,2,3,1].reverse().map(n=>(n+shift)%4+1)]);
+const heights=unique(range(4),4,(a,b,c,d)=>a+b+c+d===8&&b===d&&a===b-1&&c<Math.min(a,b,d));
+const strokes=unique(range(4),3,(a,b,c)=>[a,(a+b)%4,(b+c)%4,c].every((v,i)=>v===heights[i]));
+verifyClue('pins',[...strokes.flatMap(repeat),3]);
+const [out,back]=unique(range(8),2,(a,b)=>a+b===8&&a-b===2);
+verifyClue('ticket',[...repeat(7-out,0),...repeat(7,1),2]);
+assert.deepEqual(rearLock(cases[7]).targets,[out,back].flatMap(n=>[4,2,1].map(bit=>Number(Boolean(n&bit)))));
+const [before,after,lost]=unique(range(12),3,(a,b,c)=>a+b===9&&b===2*a&&b===3*c);
+verifyClue('clock',[...repeat(6,0),...repeat(after-lost,1),2]);
+assert.deepEqual(rearLock(cases[8]).targets,[before,after,lost]);
+const positions=unique(range(4),4,(stone,mirror,letter,watch)=>
+  new Set([stone,mirror,letter,watch]).size===4&&Math.abs(letter-watch)===2&&
+  mirror*2===letter+watch&&stone>letter&&Math.abs(stone-watch)===1);
+const last=verifyClue('tokens',cases[9].solution);
+assert.deepEqual(last.entered.map(id=>positions[id]),range(4));
+console.log('Riddle constraints and lock answers agree');
+
 const campaign=newCampaign();
 const first=campaign.levels[0];
 assert.equal(takeKey(first),false);
@@ -34,6 +79,9 @@ for(const [i,recipe] of cases.entries()){
   assert.ok(recipe.note&&recipe.tip&&recipe.hint);
   for(const control of recipe.solution){
     assert.ok(!puzzle.mechanism.open);
+    assert.equal(collectTile(recipe,puzzle.mechanism),false);
+    assert.equal(turnPawl(recipe,puzzle.mechanism,0),false);
+    assert.equal(releaseRear(campaign),false);
     playMechanism(recipe,puzzle.mechanism,control);
     assert.deepEqual(readCampaign({getItem:()=>JSON.stringify(campaign)}),campaign);
   }
@@ -41,6 +89,15 @@ for(const [i,recipe] of cases.entries()){
   assert.equal(puzzle.open,false);
   assert.equal(rearUnlocked(recipe,puzzle.mechanism),false);
   assert.equal(releaseRear(campaign),false);
+  if(recipe.type==='route'){
+    const locked=structuredClone(puzzle.mechanism);
+    for(const n of lockTurns.route)assert.equal(turnPawl(recipe,puzzle.mechanism,n),false);
+    assert.deepEqual(puzzle.mechanism,locked);
+    assert.equal(releaseRear(campaign),false);
+    assert.equal(collectTile(recipe,puzzle.mechanism),true);
+    assert.equal(collectTile(recipe,puzzle.mechanism),false);
+    assert.deepEqual(readCampaign({getItem:()=>JSON.stringify(campaign)}),campaign);
+  }
   const partial=structuredClone(puzzle.mechanism);
   if(recipe.type==='route'){
     assert.equal(turnPawl(recipe,partial,0),false);
@@ -85,7 +142,7 @@ const {buildAlternate}=await import('./dist/alternate-box.js');
 const paint=new Proxy({},{get:()=>()=>paint});
 globalThis.document={createElement:()=>({getContext:()=>paint})};
 const {setKeepsake}=await import('./dist/keepsakes.js');
-const {mechanismState}=await import('./dist/mechanisms.js');
+
 for(const recipe of cases.slice(1)){
   const device=buildAlternate(new T.Scene(),null,recipe);
   const state={mechanism:mechanismState(),open:false};
@@ -115,13 +172,30 @@ for(const recipe of cases.slice(1)){
     checkAngles(device.hardware.controlAt(i).puck,faceDirection,{type:'mechanism',index:i});
   }
   for(const i of recipe.solution){
+    for(const type of ['tile','pawl','catch'])assert.equal(device.hardware.accepts(type),false);
     const hit=cast(device.hardware.controlAt(i).puck,faceDirection);
     assert.deepEqual(hit,{type:'mechanism',index:i},recipe.type);
     playMechanism(recipe,state.mechanism,hit.index);
     device.update(state);
+    device.tick(.08);
+    assert.equal(device.hardware.accepts('pawl'),false);
     device.tick(1);
   }
   assert.ok(state.mechanism.open);
+  if(recipe.type==='route'){
+    assert.equal(device.hardware.accepts('tile'),true);
+    assert.equal(device.hardware.accepts('pawl'),false);
+    assert.equal(device.hardware.accepts('catch'),false);
+    collectTile(recipe,state.mechanism);
+    device.update(state);
+    assert.equal(device.hardware.accepts('pawl'),false);
+    device.tick(.1);
+    assert.equal(device.hardware.accepts('pawl'),false);
+    device.tick(1);
+  }
+  assert.equal(device.hardware.accepts('tile'),false);
+  assert.equal(device.hardware.accepts('pawl'),true);
+  assert.equal(device.hardware.accepts('catch'),true);
   const aboveRear=new T.Vector3(0,1,0).applyQuaternion(device.hardware.tray.getWorldQuaternion(new T.Quaternion()));
   device.hardware.ratchets.forEach((wheel,index)=>checkAngles(wheel,aboveRear,{type:'pawl',index}));
   checkAngles(device.hardware.clasp,aboveRear,{type:'catch',index:undefined});
@@ -172,6 +246,7 @@ for(const recipe of cases.slice(1)){
   sweeps(rearLock(recipe).labels.length,actions=>{
     const state=mechanismState();
     for(const i of recipe.solution)playMechanism(recipe,state,i);
+    if(recipe.type==='route')collectTile(recipe,state);
     for(const i of actions){
       turnPawl(recipe,state,i);
       assert.ok(!rearUnlocked(recipe,state),recipe.type);

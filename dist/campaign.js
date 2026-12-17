@@ -33,6 +33,14 @@ export function readCampaign(storage){
         if(!validMechanism(value.mechanism)||value.mechanism.revision!==2||(cases[i]&&value.open&&!value.mechanism.open)){
           value.mechanism=(value.open||value.mechanism?.open)&&cases[i]?solvedMechanism(cases[i]):mechanismState();
         }
+        // An older print already in motion must retain the player's tile arrangement.
+        if(cases[i]?.type==='route'&&value.mechanism.open){
+          const m=value.mechanism;
+          if(value.open)m.tileSeated=true;
+          else if(typeof m.tileSeated!=='boolean'){
+            m.tileSeated=validLock(cases[i],m.latches)&&initialLock(cases[i]).some((n,j)=>n!==m.latches[j]);
+          }
+        }
         if(!Array.isArray(value.mechanism.echo)||value.mechanism.echo.length>4)value.mechanism.echo=[];
         if(i&&value.mechanism.open&&!validLock(cases[i],value.mechanism.latches)){
           value.mechanism.latches=initialLock(cases[i]);

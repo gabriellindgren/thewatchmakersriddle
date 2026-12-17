@@ -1,7 +1,7 @@
 import {createEffects} from './effects.js';
 import {createScore} from './music.js';
 import {createPinchTracker} from './pinch.js';
-import {cases,playMechanism,rearLock,turnPawl} from './mechanisms.js';
+import {cases,collectTile,needsTile,secondaryReady,playMechanism,rearLock,turnPawl} from './mechanisms.js';
 import {boardCenters, interactionSurface, orbit, pick, pressFitting, previewSlider, resetZoom, setChapterAppearance, sliderPositions, showView, syncBox, strikeLock, tugCatch, wheelGesture, zoom} from './box.js';
 import {caseDetails, chapters, markNames as names, marks, notches, turns} from './chapters.js';
 import * as campaignRules from './campaign.js';
@@ -324,7 +324,9 @@ function journal(){
 function hint(){
   if(state.open)return;
   if(recipe&&state.mechanism.open){
-    const message=rearLock(recipe).tip;
+    const message=needsTile(recipe,state.mechanism)
+      ?'The far bank is on the other side of the case. A piece of the river print is resting there.'
+      :rearLock(recipe).tip;
     displayPanel(chapterLabel()+' · HINT','The second lock',[[message]],[button('Back to the box',()=>dialog.close())]);
     return;
   }
@@ -395,7 +397,11 @@ function toggleSound(){
 function canUse(hit){
   if(!hit)return false;
   if(state.open)return hit.type==='artifact';
-  if(recipe)return state.mechanism.open?['pawl','catch'].includes(hit.type):hit.type==='mechanism';
+  if(recipe){
+    if(hit.type==='tile')return needsTile(recipe,state.mechanism);
+    if(hit.type==='mechanism')return !state.mechanism.open;
+    return ['pawl','catch'].includes(hit.type)&&secondaryReady(recipe,state.mechanism);
+  }
   switch(hit.type){
     case 'plaque':return true;
     case 'dial':return state.seal===0;
@@ -410,6 +416,13 @@ function actOn(hit,direction=1){
   switch(hit.type){
     case 'artifact':return ending();
     case 'mechanism':return useMechanism(hit.index,direction);
+    case 'tile':
+      if(collectTile(recipe,state.mechanism)){
+        sound('key-pickup');
+        sound('dial-unlock',.25);
+        save();
+      }
+      return;
     case 'pawl':return usePawl(hit.index,direction);
     case 'catch':return pullCatch();
     case 'plaque':return engraving();
@@ -560,7 +573,7 @@ canvas.addEventListener('keydown',event=>{
   if(event.key==='0')resetZoom();
   if(recipe&&event.key==='Enter'){
     event.preventDefault();
-    const mount=rearLock(recipe).mount;
+    const mount=needsTile(recipe,state.mechanism)?'back':rearLock(recipe).mount;
     switchView(state.open?'open':!state.mechanism.open?recipe.layout:mount==='drawer'?'back':mount);
   }
 });

@@ -2,41 +2,41 @@ const controls=(...rows)=>rows.map(([label,mark,x,y])=>({label,mark,x,y}));
 export const cases=[
  null,
  {type:'route',title:'Crossing rail',size:[5.35,1.66,3.05],bevel:[.43,.40],wood:'#b37e48',metal:'#ad9063',layout:'top',opening:'hinge',
- tip:'There is only one junction on the map.',note:'We came in through the iron bars and left by the waterwheel. Halfway through our walk Ida filled her flask. Her little print of the crossing lost its lower right corner. The miniature survived intact.',
- hint:'Gate, Bridge, Pump, Bridge, Mill.',
- controls:controls(['Pump','PUMP',.19,.66],['Bridge','BRIDGE',.46,.32],['Mill','MILL',.65,.66],['Gate','GATE',.83,.32]),solution:[3, 1, 0, 1, 2]},
+ tip:'The mill, gate and pump are the three stops. The lines show how we got between them.',note:'I grind without teeth. I guard without eyes. I drink from the earth and pour from my mouth. Those were our three stops, in that order. Twice between them we walked on water without wetting our boots. A scrap stayed on the far bank. Ida left the bottom right corner of her picture bare.',
+ hint:'Mill, Bridge, Gate, Bridge, Pump.',
+ controls:controls(['Pump','PUMP',.19,.66],['Bridge','BRIDGE',.46,.32],['Mill','MILL',.65,.66],['Gate','GATE',.83,.32]),solution:[2, 1, 3, 1, 0]},
  {type:'mirror',title:'Twin mirrors',size:[4.14,1.38,3.55],bevel:[.81,.81],wood:'#406680',metal:'#adb5b1',enamel:true,layout:'top',opening:'lift',
- tip:'The two readings add up to ten.',note:'Eight divisions on each gauge. Together the banks measured ten feet. The right bank stood four feet higher than the left. The little cogs on the side each carried their right-hand neighbour.',
- hint:'Left III, right VII.',
- controls:controls(['Turn left mirror','LEFT',.32,.49],['Turn right mirror','RIGHT',.68,.49]),solution:[0, 0, 1, 1, 1, 1, 1, 1]},
+ tip:'Two different readings between I and VIII multiply to sixteen.',note:'Ida drew a rectangle in the mud. The two gauges gave its sides in feet. Sixteen square tiles, a foot across, covered it exactly. The left bank was shorter. Her little wheels always took their neighbour on the right along for the ride.',
+ hint:'Left II, right VIII.',
+ controls:controls(['Turn left mirror','LEFT',.32,.49],['Turn right mirror','RIGHT',.68,.49]),solution:[0, 1, 1, 1, 1, 1, 1, 1]},
  {type:'crank',title:'Missing-tooth crank',size:[4.14,2.77,3.42],bevel:[.20,.20],wood:'#79422a',metal:'#a47d4f',layout:'front',opening:'hinge',
- tip:'Each full turn records the shape of the fitted tooth.',note:'The silver ball on the lid left a line through every cup once, never diagonally. From the northwest it visited the other corners in order of their numerals. Five turns left their impressions in the wax. Twice the shape of a honeycomb cell, once the face of a die, then twice the shape with the fewest sides.',
- hint:'Slot II for two turns, I for one, III for two.',
- controls:controls(['Fit tooth in slot I','I',.20,.73],['Fit tooth in slot II','II',.34,.73],['Fit tooth in slot III','III',.48,.73],['Turn crank','CRANK',.75,.48]),solution:[1, 3, 3, 0, 3, 2, 3, 3]},
+ tip:'Count the sides. The first impression repeats in fourth place, the second in fifth.',note:'Five impressions in the wax. I counted twenty-two corners. All three teeth had their turn. Between a shape and its twin lay two others. The bees made the first. On the lid, a silver visitor called at every cup just once, keeping the numbered appointments in order.',
+ hint:'II, III, I, II, III. Turn the crank once after each fitting.',
+ controls:controls(['Fit tooth in slot I','I',.20,.73],['Fit tooth in slot II','II',.34,.73],['Fit tooth in slot III','III',.48,.73],['Turn crank','CRANK',.75,.48]),solution:[1, 3, 2, 3, 0, 3, 1, 3, 2, 3]},
  {type:'whistle',title:'Signal bellows',size:[5.83,1.63,2.42],bevel:[1.14,.66],wood:'#aa4434',metal:'#be935d',layout:'top',opening:'hinge',
- tip:'The return call exchanges each dot and dash.',note:'A dot was a short breath and a dash a long one. Ida called — • • • — — • • from the opposite bank. I kept her order, but every long breath of hers took a short one of mine, and every short one a long. The pipes remembered the length of each run of equal breaths, last run first.',
- hint:'Short, long, long, long, short, short, long, long.',
- controls:controls(['Short puff','SHORT',.32,.57],['Long puff','LONG',.68,.57]),solution:[0,1,1,1,0,0,1,1]},
+ tip:'A run ends when the length of the breath changes. The runs alternate long and short.',note:'Eight breaths in four runs. I began long. My second run was a single breath, my first three times as many. The last two runs were twins in length. Across the river, the pipes counted each run and sent the counts home in reverse.',
+ hint:'Long, long, long, short, long, long, short, short.',
+ controls:controls(['Short puff','SHORT',.32,.57],['Long puff','LONG',.68,.57]),solution:[1,1,1,0,1,1,0,0]},
  {type:'cipher',title:'Ferry cipher wheel',size:[4.35,1.63,3.92],bevel:[.87,.91],wood:'#1d524b',metal:'#aeb5a4',enamel:true,layout:'top',opening:'slide',
- tip:'The two fares determine the collar setting.',note:'Two passengers, one step forward apiece on the collar. His wheel ran Sun, Moon, Star, Diamond and round again. The return stub read Moon, Star, Star, Sun. Return fares were read backwards before the shift. The four fare stamps around the case read Star, Sun, Diamond, Moon on the receipt.',
- hint:'Ring +2, then Star, Sun, Sun, Diamond.',
- controls:controls(['Turn cipher ring','RING',.23,.52],['Enter Sun','☉',.49,.34],['Enter Moon','☾',.70,.34],['Enter Star','✦',.49,.69],['Enter Diamond','◇',.70,.69]),solution:[0, 0, 3, 1, 1, 4]},
+ tip:'How many forward steps separate Sun and Diamond? Apply that same distance to each symbol, starting at the end of the stub.',note:'The ferryman turned Sun to Diamond in one forward shift. His round was Sun, Moon, Star, Diamond. He read the return stub from the tail before shifting it. Mine said Moon, Star, Diamond, Moon. His four numbered seals went in this order — a wish at night, the maker of day, the cutter of glass, the borrower of light.',
+ hint:'Ring +3, then Sun, Star, Moon, Sun.',
+ controls:controls(['Turn cipher ring','RING',.23,.52],['Enter Sun','☉',.49,.34],['Enter Moon','☾',.70,.34],['Enter Star','✦',.49,.69],['Enter Diamond','◇',.70,.69]),solution:[0, 0, 0, 1, 3, 2, 1]},
  {type:'pins',title:'Linked envelope seals',size:[5.27,1.12,3.57],bevel:[.44,.32],wood:'#944151',metal:'#b58177',layout:'top',opening:'lift',
- tip:'Each fork advances both seals one step. Four steps bring a seal home.',note:'The letter left in darkness. Each lamp on the back changed with its nearest neighbours across and above or below, never diagonally. The wax rose in four stages, zero to three, before dropping back. The third seal was flush. The two beside it were at full height. The first stood one step below them.',
- hint:'Press I twice, II once and III three times, then lift.',
+ tip:'Each tower can hold zero through three. Try the possible heights of the twins. Each fork raises both of its neighbours.',note:'Four wax towers held eight measures between them. The even towers were twins. The first fell one measure short of the second, and the third was the shortest of all. At the fourth measure the wax melted to nothing. The letter slipped away when every window went dark. Each wick stirred its neighbours by the edges alone.',
+ hint:'The heights are 2, 3, 0, 3. Press I twice, II once and III three times, then lift.',
  controls:controls(['Press linked pad I','I',.26,.66],['Press linked pad II','II',.44,.66],['Press linked pad III','III',.62,.66],['Lift clasp','LIFT',.85,.66]),solution:[0, 0, 1, 2, 2, 2, 3]},
  {type:'ticket',title:'Tram ticket punch',size:[5.62,1.90,2.61],bevel:[.12,.12],wood:'#287465',metal:'#93b0a7',enamel:true,layout:'front',opening:'drawer',
- tip:'The pier is the end of the line.',note:'Depot · Oak · Market · Mill · Hill · Park · Quay · Pier. She boarded two stops before Hill and rode to the end. On the way back she got off at the first stop after Park. Her outward ticket bore both distances in punched holes. The value of each hole was stamped beside it.',
- hint:'From Market to Pier, then punch.',
+ tip:'One penny per gap. Split eight pennies between the two journeys with a difference of two. Count backwards from the pier.',note:'Depot · Oak · Market · Mill · Hill · Park · Quay · Pier. She turned back at the last bell, where the street walked out over the sea. A penny for each gap between stops. Both tickets together cost as many pennies as there are names on the line. The journey home cost two pennies less. Each hole was worth its mark.',
+ hint:'Market to Pier. Punch once.',
  controls:controls(['Change departure','FROM',.24,.52],['Change destination','TO',.52,.52],['Punch ticket','PUNCH',.81,.52]),solution:[0, 0, 1, 1, 1, 1, 1, 1, 1, 2]},
  {type:'clock',title:'Clock escapement',size:[3.98,2.25,4.07],bevel:[.92,.98],wood:'#252f49',metal:'#bc975e',layout:'top',opening:'hinge',
- tip:'The clock was slow. Its hands showed an earlier time.',note:'The three winding drums counted real time before six, real time after six and time lost, each in five-minute divisions. We sat down at a quarter to six. Forty-five minutes later my watch stopped. It had been running ten minutes slow ever since the flood. I copied its hands before winding it.',
+ tip:'Divide forty-five minutes into three equal shares. The watch showed an earlier time than the town clock.',note:'The six strokes of the town clock divided our forty-five minutes together. Twice as much lay after the hour as before. My watch stopped when we parted. It was slow by a third of the time we spent after six. In the drawer, each tooth remembers five minutes.',
  hint:'Set 6:20 and wind.',
  controls:controls(['Advance hour hand','HOUR',.16,.50],['Advance minute hand','MIN',.84,.32],['Wind the clock','WIND',.84,.74]),solution:[0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2]},
  {type:'tokens',title:'Keepsake mosaic',size:[5.75,1.42,3.73],bevel:[1.12,.94],wood:'#bd8a4c',metal:'#bdab7f',layout:'top',opening:'slide',
- tip:'There is a single space between the letter and the watch.',note:'I numbered them from the left, starting at one. On the far bank the two families traded shores. Gold only went east, silver west. Each could take one step or leap over one traveller. One keepsake lay between the letter and the watch. The stone rested immediately to the right of the letter. Nothing lay between the watch and the mirror, and the mirror lay farther right than the stone.',
- hint:'Letter, Stone, Watch, Mirror.',
- controls:controls(['Keepsake slot 1','1',.18,.52],['Keepsake slot 2','2',.39,.52],['Keepsake slot 3','3',.61,.52],['Keepsake slot 4','4',.82,.52]),solution:[0, 3, 2, 3]}
+ tip:'The letter is speaking. The mirror has two neighbours. The stone has to touch the watch.',note:'I carry your voice in your own hand. One keepsake stood between me and the one with hands but no arms. The one that gives your face back touched us both. The pebble lay beyond me to the right, touching the timekeeper. Behind us two families exchanged shores. Gold went east, silver west, a step at a time or a leap over a stranger.',
+ hint:'Letter, Mirror, Watch, Stone.',
+ controls:controls(['Keepsake slot 1','1',.18,.52],['Keepsake slot 2','2',.39,.52],['Keepsake slot 3','3',.61,.52],['Keepsake slot 4','4',.82,.52]),solution:[0, 3, 1, 2, 2, 3]}
 ];
 const notches=['I','II','III','IV','V','VI','VII','VIII'];
 const stops=['Depot','Oak','Market','Mill','Hill','Park','Quay','Pier'];
@@ -59,20 +59,20 @@ export function playMechanism(recipe,state,index,direction=1){
   switch(recipe.type){
     case 'route': message=addMark(state,index,recipe.solution);break;
     case 'mirror':
-      n[index]=(n[index]+8+direction)%8;state.open=matches(state,[2,6]);
+      n[index]=(n[index]+8+direction)%8;state.open=matches(state,[1,7]);
       message='The mirror settles into notch '+notches[n[index]]+'.';break;
     case 'crank':
       if(index<3){
         n[0]=index+1;message='Tooth fitted in '+notches[index]+'.';
       }else if(n[0]){
-        message=addMark(state,n[0]-1,[1,1,0,2,2]);
+        message=addMark(state,n[0]-1,[1,2,0,1,2]);
       }else message='The crank slips.';
       break;
     case 'whistle': message=addMark(state,index,recipe.solution);break;
     case 'cipher':
       if(index===0){
         n[0]=(n[0]+4+direction)%4;state.entered=[];message='The ring reads +'+n[0]+'.';
-      }else message=addMark(state,index,[3,1,1,4],n[0]===2);
+      }else message=addMark(state,index,[1,3,2,1],n[0]===3);
       break;
     case 'pins':
       if(index<3){for(const j of [index,index+1])n[j]=(n[j]+1)%4;message=n.join(' · ');}
@@ -96,13 +96,16 @@ export function playMechanism(recipe,state,index,direction=1){
         [current[from],current[index]]=[current[index],current[from]];
         state.entered=current;
         state.selected=-1;
-        state.open=correct(current,[2,0,3,1]);
+        state.open=correct(current,[2,1,3,0]);
         message='The tile clicks into its recess.';
       }
       break;
     }
   }
-  if(state.open)state.latches=initialLock(recipe);
+  if(state.open){
+    state.latches=initialLock(recipe);
+    if(recipe.type==='route')state.tileSeated=false;
+  }
   return state.open?'A catch releases.':message;
 }
 export function tokenOrder(state){return state.entered.length?[...state.entered]:[3,0,1,2]}
@@ -123,15 +126,15 @@ export function solvedMechanism(recipe){
 // The first mechanism releases a second, independent movement.
 export const fares=[['✦',7],['☉',2],['◇',8],['☾',4]];
 const registers={
-  route:[9,[0,1,2,3,4,5,6,7,8],'Only a tile beside the empty square can slide. Compare the banks with the miniature.','front'],
-  mirror:[['GAP','MEAN','LOW'],[3,4,2],'Compare the gauges, average them, then take the lower reading.','right'],
+  route:[9,[0,1,2,3,4,5,6,7,8],'Only a tile beside the empty square can slide. The miniature shows the complete print. Leave its lower right corner empty.','front'],
+  mirror:[['GAP','MEAN','LOW'],[5,4,1],'Compare the gauges, average them, then take the lower reading.','right'],
   crank:[16,[],'Follow the grooves on the lid. Visit every cup once, taking the corners in numeral order. The preceding cup undoes a move.','top'],
-  whistle:[['I','II','III'],[1,1,2,0],'Group identical breaths. Read the lengths of those groups from the end.','front'],
+  whistle:[['I','II','III'],[1,1,0,2],'Group identical breaths. Read the lengths of those groups from the end.','front'],
   cipher:[10,fares.map(([,digit])=>digit),'Match the four symbols in the ledger with the stamped digits around the case.','left'],
   pins:[10,Array(10).fill(0),'Each lamp switches a cross. All ten must go dark.','back'],
   ticket:[6,[1,0,1,0,1,1],'Add the punched values on each ticket to make the distance travelled on that leg.','top'],
   clock:[['TO VI','PAST VI','LOST'],[3,6,2],'In five-minute divisions, count real time before six, real time after six and time lost by the watch.','drawer'],
-  tokens:[8,[2,2,2,0,1,1,1],'Exchange the two trios. Leave room for the other colour to jump. The circular arrow returns everyone home.','back']
+  tokens:[8,[2,2,2,0,1,1,1],'Exchange the two trios. A peg may only jump a peg of the other colour. The circular arrow returns everyone home.','back']
 };
 export const corners=[0,12,3,15];
 export function initialLock(recipe){
@@ -167,13 +170,24 @@ export function validLock(recipe,a){
     default:return a.length===initial.length&&a.every(n=>n<(rearLock(recipe).alphabet?.length??2));
   }
 }
+export function needsTile(recipe,state){
+  return recipe.type==='route'&&state.open&&state.tileSeated!==true;
+}
+export function collectTile(recipe,state){
+  if(!needsTile(recipe,state))return false;
+  state.tileSeated=true;
+  return true;
+}
+export function secondaryReady(recipe,state){
+  return state.open&&!needsTile(recipe,state);
+}
 export function rearUnlocked(recipe,state){
-  if(!state.open)return false;
+  if(!secondaryReady(recipe,state))return false;
   if(recipe.type==='crank')return state.latches.length===16&&correct(state.latches.filter(n=>corners.includes(n)),corners);
   return correct(recipe.type==='whistle'?state.echo:state.latches,rearLock(recipe).targets);
 }
 export function turnPawl(recipe,state,index,direction=1){
-  if(![1,-1].includes(direction)||!state.open||!Number.isInteger(index)||index<0||index>=rearLock(recipe).labels.length)return false;
+  if(![1,-1].includes(direction)||!secondaryReady(recipe,state)||!Number.isInteger(index)||index<0||index>=rearLock(recipe).labels.length)return false;
   const a=state.latches;
   switch(recipe.type){
     case 'route':{
@@ -200,6 +214,7 @@ export function turnPawl(recipe,state,index,direction=1){
       if(index===7){state.latches=initialLock(recipe);break}
       const gap=a.indexOf(0),delta=gap-index;
       if(!a[index]||Math.abs(delta)>2||Math.sign(delta)!==(a[index]===1?1:-1))return false;
+      if(Math.abs(delta)===2&&a[(gap+index)/2]===a[index])return false;
       [a[gap],a[index]]=[a[index],0];
       break;
     }
