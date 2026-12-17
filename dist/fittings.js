@@ -1,3 +1,4 @@
+import {makeRelease} from './release.js';
 import {fittingBlock} from './joinery.js';
 import {engraving,instrument} from './inlay.js';
 import * as T from './vendor/three.module.min.js';
@@ -31,9 +32,13 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
   }
   const rings=(parent,r,z,material,tube=.016)=>mesh(parent,new T.TorusGeometry(r,tube,10,72),material,0,0,z);
 
-  const bright=new T.MeshStandardMaterial({color:0xe9c782,metalness:.55,roughness:.37});
+  const bright=new T.MeshStandardMaterial({color:0xe9c782,metalness:.68,roughness:.31,bumpMap:trim.map,bumpScale:.006,roughnessMap:trim.map});
   const silver=new T.MeshStandardMaterial({color:0xbacdc9,metalness:.75,roughness:.26});
-  resources.push(bright,silver);
+  const jewel=new T.MeshStandardMaterial({
+    color:recipe.type==='pins'?0xb32019:recipe.type==='mirror'?0x257a93:0x159061,
+    roughness:.19,metalness:.18
+  });
+  resources.push(bright,silver,jewel);
   const [w,h,d]=recipe.size;
   const top=recipe.layout==='top';
   const face=group(top?cover:root,0,top?.255:h*(recipe.opening==='drawer'?.68:.55),top?d/2:d/2+.116);
@@ -52,7 +57,7 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     block(face,trim,0,side*height*.48,.022,width*.982,.018,.018);
   }
   for(const x of [-width*.47,width*.47])for(const y of [-height*.43,height*.43]){
-    cylinder(face,trim,.048,.025,x,y,.033,12);
+    cylinder(face,bright,.048,.025,x,y,.033,32);
     block(face,fixture,x,y,.051,.056,.01,.007);
   }
   const controlShape=recipe.type;
@@ -69,11 +74,13 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     canvas.height=192;canvas.width=Math.round(192*width/height);
     const texture=new T.CanvasTexture(canvas);
     texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
-    const material=new T.MeshBasicMaterial({map:texture});
+    const material=new T.MeshStandardMaterial({map:texture,roughness:.58,metalness:.12,emissiveMap:texture,emissive:0xaaaaaa});
     resources.push(texture,material);
-    const plate=mesh(parent,new T.PlaneGeometry(width,height),material,0,y,z);
+    const bezel=block(parent,trim,0,y,z-.012,width+.019,height+.018,.021);
+    bezel.castShadow=false;
+    const plate=mesh(parent,new T.PlaneGeometry(width,height),material,0,y,z+.0015);
     plate.castShadow=plate.receiveShadow=false;
-    if(controlIndex!==undefined)hit(plate,'mechanism',controlIndex);
+    if(controlIndex!==undefined){hit(plate,'mechanism',controlIndex);hit(bezel,'mechanism',controlIndex)}
     let previous='';
     return words=>{
       if(previous===words)return;
@@ -83,8 +90,12 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
       const glaze=ctx.createLinearGradient(0,0,0,192);
       glaze.addColorStop(0,'#160d08');glaze.addColorStop(.42,'#422a1b');glaze.addColorStop(1,'#21160f');
       ctx.fillStyle=glaze;ctx.fillRect(0,0,W,192);
-      ctx.strokeStyle='#c39855';ctx.lineWidth=5;ctx.strokeRect(4,4,W-8,184);
-      ctx.fillStyle='#ffe2a5';ctx.font='bold 131px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.strokeStyle='#bf975b';ctx.lineWidth=4;ctx.strokeRect(4,4,W-8,184);
+      for(let i=0;i<270;i++){
+        ctx.fillStyle=i%2?'#f2cfa612':'#190e0860';
+        ctx.fillRect((i*177.19)%W,(i*43.49)%192,1+i%19,.9);
+      }
+      ctx.fillStyle='#ffe2a5';ctx.font='bold 137px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(words,W/2,104,W-31);
       texture.needsUpdate=true;
     };
@@ -98,11 +109,16 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     let puck;
     if(controlShape==='ticket'&&i<2){
       // A horizontal station drum indexed by a pair of fluted brass collars.
-      block(at,fixture,0,0,0,.93,.49,.088);
-      puck=cylinder(spindle,body,.216,.68,0,0,0,8);
+      block(at,bright,0,0,-.006,.982,.551,.076);
+      block(at,fixture,0,0,.011,.938,.504,.088);
+      puck=cylinder(spindle,fixture,.216,.68,0,0,0,8);
       puck.rotation.set(0,0,quarter);
       for(const sign of [-1,1]){
         cylinder(spindle,bright,.237,.088,.364*sign,0,0,32).rotation.set(0,0,quarter);
+        for(let j=0;j<24;j++){
+          const a=j*Math.PI/12;
+          block(spindle,trim,.364*sign,.237*Math.cos(a),.237*Math.sin(a),.081,.017,.024).rotation.x=a;
+        }
         const collar=rings(spindle,.229,0,trim,.023);
         collar.position.x=sign*.33;
         collar.rotation.y=quarter;
@@ -145,11 +161,35 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
       puck=hit(cylinder(spindle,i%2?bright:trim,r*.85,.105,0,0,.131,controlShape==='route'?8:28),'mechanism',i);
       rings(spindle,r*.69,.185,bright);
       if(controlShape==='route'){
-        const emblem=['♧','∩','✳','Π'][i];
-        inscription(spindle,0,.188,r*.85,r*.9,i)(emblem);
+        cylinder(spindle,fixture,r*.647,.018,0,0,.187);
+        // Pump, arched crossing, mill wheel and barred gate in raised metal.
+        const line=(x,y,w,h,angle=0)=>{block(spindle,bright,x,y,.208,w,h,.023).rotation.z=angle};
+        if(i===0){
+          line(0,-.016,.057,.206);line(0,-.126,.14,.026);
+          line(-.047,.043,.10,.029);line(-.089,.024,.021,.051);
+          line(.046,.10,.145,.024,-.36);
+        }else if(i===1){
+          mesh(spindle,new T.TorusGeometry(.117,.017,8,36,Math.PI),bright,0,-.064,.21);
+          line(0,.069,.29,.029);
+          for(const x of [-.126,.126])line(x,0,.03,.15);
+        }else if(i===2){
+          rings(spindle,.127,.21,bright,.014);
+          for(let j=0;j<4;j++)line(0,0,.022,.265,j*Math.PI/4);
+          cylinder(spindle,trim,.035,.025,0,0,.228);
+        }else{
+          for(let j=-2;j<=2;j++)line(j*.055,0,.018,.213);
+          for(const y of [-.058,.064])line(0,y,.27,.024);
+        }
+      }
+      if(controlShape==='whistle'){
+        cylinder(spindle,fixture,r*.62,.018,0,0,.184);
+        for(let j=0;j<8;j++){
+          const a=j*Math.PI/4;
+          cylinder(spindle,bright,.011,.013,r*.756*Math.cos(a),r*.756*Math.sin(a),.19,12);
+        }
       }
       if(controlShape==='whistle')for(let groove=-1;groove<=1;groove++){
-        hit(block(spindle,fixture,groove*r*.35,0,.187,.041,r*1.01,.016),'mechanism',i);
+        hit(block(spindle,bright,groove*r*.35,0,.202,.028,r*(groove?.96:1.16),.024),'mechanism',i);
       }
     }else{
       const breadth=controlShape==='crank'?1.04:1.55;
@@ -177,7 +217,8 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
       inscription(at,controlShape==='crank'&&i<3?r*1.32:-r*1.52,.043,labelWidth,Math.max(.164,r*.54),controlShape==='tokens'?undefined:i);
     label(mark);
     if(controlShape==='crank'&&i<3){
-      const shape=cylinder(spindle,bright,.117,.037,0,0,.172,[4,6,3][i]);
+      cylinder(spindle,fixture,.143,.026,0,0,.16,40);
+      const shape=cylinder(spindle,bright,.117,.037,0,0,.187,[4,6,3][i]);
       shape.rotation.y=i===0?Math.PI/4:Math.PI;
     }
     spindle.traverse(item=>{if(item.isMesh)hit(item,'mechanism',i)});
@@ -190,20 +231,30 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
   if(controlShape==='tokens'){
     controls.forEach(({label},i)=>label(slotDisplay(recipe,{entered:[],values:[]},i)));
     controls.forEach(({spindle},i)=>{
-      const material=[bright,lining,silver,body][initialTiles[i]];
+      const material=[bright,silver,bright,body][initialTiles[i]];
       const gem=hit(cylinder(spindle,material,.126,.055,0,0,.167,[14,32,4,24][initialTiles[i]]),'mechanism',i);
       gem.rotation.y=Math.PI/4;
       const kind=initialTiles[i];
       if(kind===3||kind===1){
         mesh(spindle,new T.CircleGeometry(.116,48),decoration(instrument(kind===3?'clock':'mirror')),0,0,.198);
         rings(spindle,.12,.20,bright,.009);
-        if(kind===3)block(spindle,fixture,.023,.03,.203,.013,.095,.01).rotation.z=-.6;
+        if(kind===3){
+          for(const [length,angle] of [[.06,-.48],[.092,2.1]])
+            block(spindle,fixture,Math.sin(angle)*length/2,Math.cos(angle)*length/2,.207,.012,length,.01).rotation.z=-angle;
+          rings(spindle,.03,.204,bright,.008).position.y=.147;
+          cylinder(spindle,bright,.014,.017,0,0,.211);
+        }else{
+          block(spindle,bright,.052,-.142,.19,.038,.113,.039).rotation.z=.34;
+          mesh(spindle,new T.SphereGeometry(.027,16,10),bright,.071,-.194,.19);
+        }
       }else if(kind===2){
-        block(spindle,silver,0,0,.203,.29,.175,.012);
-        for(const sign of [-1,1])block(spindle,fixture,sign*.066,.04,.213,.159,.012,.008).rotation.z=sign*.54;
-        cylinder(spindle,body,.034,.02,0,0,.22);
+        block(spindle,bright,0,0,.203,.303,.191,.022);
+        block(spindle,silver,0,0,.217,.289,.173,.013);
+        for(const sign of [-1,1])block(spindle,fixture,sign*.066,.04,.228,.159,.012,.008).rotation.z=sign*.54;
+        cylinder(spindle,trim,.038,.023,0,0,.236);
       }else{
-        mesh(spindle,new T.IcosahedronGeometry(.137,0),lining,0,0,.203);
+        rings(spindle,.123,.209,bright,.014);
+        mesh(spindle,new T.IcosahedronGeometry(.121,1),jewel,0,0,.203).scale.set(.93,.8,.55);
       }
       spindle.traverse(item=>{if(item.isMesh)hit(item,'mechanism',i)});
     });
@@ -234,10 +285,16 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     rings(dial,radius,.077,bright,.03);
     hands=[.49,.74].map((length,i)=>{
       const hand=group(dial,0,0,.107+i*.022);
-      block(hand,fixture,0,radius*length*.46,0,.048,radius*length,.02);
+      const span=radius*length;
+      block(hand,fixture,0,span*.36,0,i?.021:.033,span*.96,.016);
+      rings(hand,i?.033:.047,.003,fixture,.012).position.y=span*.71;
+      const tip=mesh(hand,new T.ConeGeometry(i?.029:.041,.107,8),fixture,0,span-.032,.003);
+      tip.scale.z=.28;
       return hand;
     });
-    cylinder(dial,trim,.075,.09,0,0,.132);
+    cylinder(dial,trim,.052,.072,0,0,.132);
+    cylinder(dial,bright,.029,.017,0,0,.174);
+    rings(dial,radius+.049,.071,trim,.014);
   }
   const pins=[],levels=[];
   if(recipe.type==='pins'){
@@ -272,6 +329,7 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
   const idlers=[];
   const drawer=mount==='drawer',side=mount==='left'||mount==='right';
   const rearWidth=3.28;
+  const registerY=n=>-.144+n*.058;
   const housing=group(root,0,drawer?.285:h*.48,0);
   housing.rotation.y={front:0,right:quarter,left:-quarter,back:Math.PI,drawer:Math.PI}[mount];
   const edge=(side?w:d)/2;
@@ -303,8 +361,16 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
   block(tray,body,0,0,.49,rearWidth,.115,1.10);
   block(tray,trim,0,.062,.49,rearWidth-.09,.033,.98);
   block(tray,lining,0,.082,.49,rearWidth-.17,.04,.91);
-  if(drawer)block(tray,body,0,.052,-.014,rearWidth+.05,.25,.145);
-  if(drawer)block(tray,trim,0,.065,-.10,rearWidth*.41,.074,.052);
+  if(drawer){
+    block(tray,body,0,.19,-.014,rearWidth+.05,.54,.145);
+    block(tray,trim,0,.19,-.09,rearWidth-.09,.398,.018);
+    block(tray,fixture,0,.19,-.104,rearWidth-.15,.34,.018);
+    for(const sign of [-1,1]){
+      cylinder(tray,trim,.06,.044,sign*1.35,.19,-.122);
+      block(tray,fixture,sign*1.35,.19,-.146,.079,.014,.006).rotation.z=sign*.47;
+    }
+  }
+  if(drawer)block(tray,trim,0,.19,-.16,rearWidth*.41,.091,.096);
   for(const side of [-1,1])block(tray,trim,side*(rearWidth/2-.05),.10,.49,.085,.11,1.04);
   const readouts=[],followers=[],echoPins=[];
   const base=decoration(engraving(recipe,3.1,.94,veneer,false,true));
@@ -340,34 +406,66 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     const station=group(tray,x,.12,.385);
     station.rotation.set(-quarter,0,Math.PI);
     const wheel=group(station,0,0,.087);
-    const labelPlate=(text=label)=>inscription(station,.382,.026,.685,.156)(text);
+    const labelPlate=(text=label)=>inscription(station,.386,.035,.666,.153)(text);
     const follow=fn=>followers.push(step=>fn(step,mechanism.latches[i]));
     if(ticket){
       if(i===1||i===4)labelPlate(i===1?'OUT':'BACK');
-      block(station,bright,0,.067,0,.386,.524,.033);
+      block(station,trim,0,.067,0,.386,.524,.033);
+      block(station,fixture,0,.067,.017,.335,.476,.017);
+      rings(station,.134,.043,bright,.012);
+      for(const sign of [-1,1])cylinder(station,bright,.018,.009,sign*.124,.258,.031,16);
       cylinder(station,fixture,.127,.068);
-      cylinder(wheel,trim,.119,.079);
+      cylinder(wheel,bright,.119,.079);
       inscription(wheel,0,.044,.18,.16)(String([4,2,1][i%3]));
       follow((step,n)=>{wheel.position.z=T.MathUtils.lerp(wheel.position.z,n?-.05:.087,step)});
     }else if(controlShape==='whistle'){
       const length=.32+i*.105;
       cylinder(wheel,trim,.115,length,0,.05,0).rotation.x=0;
       for(const sign of [-1,1])cylinder(wheel,bright,.14,.045,0,.05+sign*length/2,0).rotation.x=0;
+      for(const sign of [-1,1]){
+        cylinder(wheel,bright,.122,.016,0,.05+sign*length*.32,0).rotation.x=0;
+        cylinder(wheel,fixture,.092,.012,0,.05+sign*(length/2+.024),0).rotation.x=0;
+      }
       inscription(wheel,.05,.123,.20,.16)(label);
       follow(step=>{wheel.position.z=T.MathUtils.lerp(wheel.position.z,.106,step)});
     }else if(controlShape==='tokens'){
-      block(station,fixture,0,.055,0,.224,.49,.07);
+      block(station,trim,0,.055,0,.258,.48,.054);
+      block(station,fixture,0,.055,.022,.205,.44,.037);
+      rings(station,.11,.056,bright,.012);
       cylinder(wheel,trim,.096,.092);
       block(wheel,bright,0,.071,.036,.069,.327,.055);
       cylinder(wheel,body,.094,.106,0,.199,.073);
+      rings(wheel,.081,.128,bright,.009).position.y=.199;
+      cylinder(wheel,bright,.028,.021,0,.199,.131);
+      block(wheel,fixture,0,.199,.144,.036,.009,.005).rotation.z=.62;
       follow(step=>{wheel.rotation.z=T.MathUtils.lerp(wheel.rotation.z,0,step)});
     }else if(controlShape==='crank'){
-      labelPlate();
-      block(station,fixture,0,.045,.009,.43,.541,.058);
-      for(let j=0;j<7;j++)block(station,bright,-.169,-.145+j*.065,.054,.096,.021,.036);
-      block(wheel,trim,0,0,0,.299,.191,.092);
-      readouts.push(inscription(wheel,0,.049,.272,.158));
-      follow((step,n)=>{wheel.position.y=T.MathUtils.lerp(wheel.position.y,-.136+n*.063,step)});
+      // Escutcheon, engraved scale, guide rods and a fluted thumb roller.
+      inscription(station,.409,.048,.603,.131)(label);
+      block(station,trim,0,.029,.012,.535,.576,.043);
+      block(station,fixture,0,.029,.031,.491,.547,.016);
+      block(station,trim,-.164,.029,.044,.127,.517,.014);
+      for(let j=0;j<7;j++){
+        const long=j%3===0;
+        block(station,fixture,-.135-(long?.014:0),registerY(j),.052,long?.096:.068,.011,.004);
+      }
+      for(const sign of [-1,1]){
+        const rod=cylinder(station,silver,.017,.508,.067+sign*.118,.029,.068);
+        rod.rotation.x=0;
+        for(const y of [-.209,.267]){
+          const x=sign*.207;
+          cylinder(station,bright,.024,.016,x,y,.058,20);
+          block(station,fixture,x,y,.068,.035,.007,.005).rotation.z=sign*(i+1)*.52;
+        }
+      }
+      block(wheel,bright,.036,0,.011,.329,.173,.068);
+      block(wheel,fixture,.04,0,.047,.298,.147,.024);
+      readouts.push(inscription(wheel,0,.073,.207,.113));
+      const pointer=mesh(wheel,new T.ConeGeometry(.032,.074,3),bright,-.144,0,.025);
+      pointer.rotation.z=quarter;
+      cylinder(wheel,trim,.04,.173,.153,0,.076).rotation.x=0;
+      for(let j=-4;j<=4;j++)cylinder(wheel,bright,.043,.008,.153,j*.018,.076).rotation.x=0;
+      follow((step,n)=>{wheel.position.y=T.MathUtils.lerp(wheel.position.y,registerY(n),step)});
     }else if(controlShape==='mirror'||controlShape==='clock'){
       labelPlate();
       cylinder(station,trim,.273,.098);
@@ -375,7 +473,7 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
       rings(station,.254,.055,bright);
       block(wheel,fixture,0,.095,0,.025,.246,.024);
       cylinder(wheel,bright,.041,.046);
-      readouts.push(inscription(station,-.136,.065,.205,.107));
+      readouts.push(inscription(station,-.136,.119,.228,.126));
       follow((step,n)=>{
         const a=-n*Math.PI*2/(porcelain?12:8)-wheel.rotation.z;
         wheel.rotation.z+=step*Math.atan2(Math.sin(a),Math.cos(a));
@@ -394,7 +492,7 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
       cylinder(wheel,fixture,.204,.023,0,0,.081);
       rings(wheel,.212,.087,bright,.019);
       if(cipher){
-        mesh(wheel,new T.CircleGeometry(.203,48),dialArt,0,0,.095).rotation.z=quarter;
+        mesh(wheel,new T.CircleGeometry(.203,48),dialArt,0,0,.095).rotation.z=-quarter;
         block(station,bright,0,.218,.204,.029,.103,.015);
       }else for(let j=0;j<20;j++){
         const angle=Math.PI*j/10;
@@ -409,13 +507,18 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
     station.traverse(item=>{if(item.isMesh)hit(item,'pawl',i)});
     return wheel;
   });
-  const clasp=group(tray,rearWidth*.5-.33,.17,.37);
-  hit(block(clasp,trim,0,0,0,.30,.13,.36),'catch');
-  hit(block(clasp,bright,0,.095,-.08,.24,.135,.11),'catch');
-  block(tray,fixture,rearWidth*.5-.33,.12,.52,.33,.083,.40);
+  const release=makeRelease(tray,controlShape,rearWidth*.5-.338,{
+    brass:trim,edge:bright,steel:silver,dark:fixture,wood:body,jewel
+  });
+  const clasp=release.seat;
   let mechanism,open,catchPress=0;
   return {
     controls,ratchets,clasp,tray,
+    registerStops(index){
+      if(controlShape!=='crank'||!ratchets[index])return null;
+      const station=ratchets[index].parent;
+      return Array.from({length:7},(_,n)=>station.localToWorld(new T.Vector3(0,registerY(n),.16)));
+    },
     controlAt(index){return controls[controlShape==='tokens'?initialTiles.indexOf(order[index]):index]},
     press(index){
       this.controlAt(index).press=1;
@@ -501,7 +604,7 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
       });
       const revealed=mechanism.open&&!open;
       hinge.rotation.x=lerp(hinge.rotation.x,revealed?1.48:0);
-      tray.position.z=drawer?lerp(tray.position.z,revealed?1.22:0):
+      tray.position.z=drawer?lerp(tray.position.z,revealed?1.71:0):
         -.33+.41*T.MathUtils.smoothstep(hinge.rotation.x,.52,1.47);
       tray.visible=drawer?(!open||tray.position.z>.02):tray.position.z>-.31;
       const count=mechanism.entered.length;
@@ -514,8 +617,7 @@ export function fittings(root,cover,recipe,trim,fixture,body,lining,veneer){
         idlers.forEach((gear,i)=>gear.rotation.z=ratchets[i].rotation.z*2);
       }
       catchPress=Math.max(0,catchPress-step*.45);
-      clasp.position.z=lerp(clasp.position.z,.37-.055*catchPress);
-      clasp.rotation.x=lerp(clasp.rotation.x,-.28*catchPress);
+      release.move(open?1:catchPress);
     },
     dispose(){resources.forEach(resource=>resource.dispose())}
   };

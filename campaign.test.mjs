@@ -112,6 +112,22 @@ for(const recipe of cases.slice(1)){
     turnPawl(recipe,state.mechanism,hit.index);
     device.update(state);device.tick(1);
   }
+  if(recipe.type==='crank'){
+    device.hardware.ratchets.forEach((wheel,index)=>{
+      const stops=device.hardware.registerStops(index);
+      assert.equal(stops.length,7);
+      for(let n=0;n<7;n++){
+        state.mechanism.latches[index]=n;
+        device.update(state);device.tick(1);
+        const point=wheel.parent.worldToLocal(stops[n].clone());
+        assert.ok(Math.abs(point.y-wheel.position.y)<1e-6);
+        checkAngles(wheel,aboveRear,{type:'pawl',index});
+      }
+    });
+    state.mechanism.latches.fill(0);
+    for(const index of lockTurns.crank)turnPawl(recipe,state.mechanism,index);
+    device.update(state);device.tick(1);
+  }
   assert.ok(rearUnlocked(recipe,state.mechanism));
   assert.equal(cast(device.hardware.clasp,aboveRear)?.type,'catch',recipe.type);
   state.open=true;

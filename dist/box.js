@@ -117,8 +117,8 @@ const metal = surface(512,512,(c,w,h)=>{
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=(y*w+x)*4;
     const stain=Math.sin(x*.045+Math.cos(y*.025)*3)*Math.sin(y*.042+Math.cos(x*.028)*4);
-    const n=(random()-.5)*35+19*stain+7*Math.sin(y*.4);
-    pic.data[i]=173+n;pic.data[i+1]=124+n;pic.data[i+2]=67+n*.76;pic.data[i+3]=255;
+    const n=(random()-.5)*21+8*stain+3*Math.sin(y*.4);
+    pic.data[i]=196+n;pic.data[i+1]=159+n;pic.data[i+2]=103+n*.76;pic.data[i+3]=255;
   }
   c.putImageData(pic,0,0);
   for(let i=0;i<1700;i++){
@@ -297,6 +297,11 @@ function build(){
   cylinder(inside,0,-.334,0,.615,.575,darkwood).rotation.x=0;
   const relicBase=cylinder(inside,0,-.12,0,.68,.12,darkwood);relicBase.rotation.x=0;
   const holder=torus(inside,0,-.038,0,.53,.032,lightGold);holder.rotation.x=Math.PI/2;
+  for(let i=0;i<8;i++){
+    const a=i*tau/8;
+    const stud=mesh(new T.SphereGeometry(.037,16,10),gilt,inside,.46*Math.cos(a),-.021,.46*Math.sin(a));
+    stud.scale.y=.74;
+  }
   parts.relic=group(inside,0,.08,0);
   parts.originalInterior=inside;
   const innerLight=new T.PointLight(0x8cdfc1,0,6,2);innerLight.position.set(0,1.66,0);root.add(innerLight);
@@ -344,13 +349,19 @@ function build(){
     const center=target(cylinder(wheel,0,0,.105,.214,.024,black),'dial',i);
     torus(wheel,0,0,.125,.211,.011,gilt);
     torus(wheel,0,0,.128,.177,.006,lightGold);
+    for(let n=0;n<16;n++){
+      const a=n*tau/16;
+      const mark=block(wheel,.193*Math.sin(a),.193*Math.cos(a),.131,.009,n%4?.013:.023,.007,lightGold,.001);
+      mark.rotation.z=-a;
+    }
     for(let p=0;p<4;p++){
       const a=p*Math.PI/2;
       const stamp=displayTexture(128,128,(c)=>engraving(c,symbols[p],64,64,100,'#e1ba7d','serif'));
       const label=face(wheel,Math.sin(a)*.123,Math.cos(a)*.123,.145,.16,.16,stamp);
       label.rotation.z=-a;
     }
-    cylinder(wheel,0,0,.141,.032,.024,lightGold,16);
+    cylinder(wheel,0,0,.141,.036,.024,lightGold,32);
+    block(wheel,0,0,.155,.047,.009,.006,black,.001).rotation.z=.82;
     const arrow=mesh(new T.ConeGeometry(.041,.062,3),lightGold,front,x,1.645,.245);arrow.rotation.z=Math.PI;
     wheel.children.forEach(piece=>target(piece,'dial',i));
     parts.dials.push(wheel);
@@ -443,6 +454,16 @@ function build(){
   block(lid,0,.19,1.43,4.64,.153,2.98,walnut,.036);
   block(lid,0,.285,1.43,4.38,.096,2.75,frame,.024);
   block(lid,0,.325,1.43,4.02,.08,2.40,burl,.023);
+  const liningPanel=group(lid,0,-.024,1.43);
+  liningPanel.rotation.x=Math.PI/2;
+  block(liningPanel,0,0,.012,4.01,2.38,.059,felt);
+  border(liningPanel,0,.042,4.05,2.42,bronze);
+  border(liningPanel,0,.048,3.88,2.25,gilt);
+  face(liningPanel,0,0,.049,3.85,2.23,ornaments(900,510));
+  for(const x of [-1.46,1.46]){
+    plate(liningPanel,x,-1.185,.06,.36,.33,.041);
+    for(const dx of [-.094,.094])screw(liningPanel,x+dx,-1.12,.084,.032);
+  }
   const top = new T.Group();top.position.set(0,.375,1.43);top.rotation.x=-Math.PI/2;lid.add(top);
   border(top,0,0,4.13,2.49,bronze);
   border(top,0,0,3.90,2.28,gilt);
@@ -588,7 +609,7 @@ function startWebGL(){
     parts.dials.forEach((wheel,i)=>wheel.rotation.z=T.MathUtils.lerp(wheel.rotation.z,dialTurns[i]*Math.PI/2,a));
     parts.slider.position.x=T.MathUtils.lerp(parts.slider.position.x,-.61+(sliderPreview??visual.slide)*.404,a);
     parts.countingTray.position.z=T.MathUtils.lerp(parts.countingTray.position.z,visual.seal>=1?1.17:0,a*.69);
-    parts.drawer.position.x=T.MathUtils.lerp(parts.drawer.position.x,visual.seal>=2?1.45:0,a*.73);
+    parts.drawer.position.x=T.MathUtils.lerp(parts.drawer.position.x,visual.seal>=2?1.45:0,reduce?1:a*.73);
     parts.lid.rotation.x=T.MathUtils.lerp(parts.lid.rotation.x,visual.open?-1.31:0,a*.62);
     parts.key.visible=visual.seal>=2&&!visual.key;
     parts.lockKey.visible=visual.inserted;
@@ -655,7 +676,7 @@ export const has3D=true;
 export const interactionSurface=canvas.parentElement;
 export function showView(name){
   let chosen=viewPositions[name];
-  if(name==='right'&&visual.seal>=2)chosen=[1.36,.70,11.8,.85];
+  if(name==='right'&&!activeRecipe)chosen=[1.36,.68,11.3,1.08];
   if(name==='top'&&!activeRecipe)chosen=[.67,.76,9.3,2.38];
   if(name==='open'&&activeRecipe)chosen=[.28,.97,13.2,1.04];
   if(activeRecipe&&name===activeRecipe.layout){
@@ -753,11 +774,15 @@ export function wheelGesture(hit){
     steps={clock:12,ticket:8,mirror:8,cipher:4,crank:1}[type];
     linear=type==='ticket';
   }else if(hit.type==='pawl'){
+    if(activeRecipe.type==='crank'){
+      const rail=projectStops(alternate.hardware.registerStops(hit.index));
+      return {rail,start:visual.mechanism.latches[hit.index]};
+    }
     axle=alternate.hardware.ratchets[hit.index].parent;
     const type=activeRecipe.type;
     steps={route:10,mirror:8,crank:7,cipher:4,clock:12}[type];
     if(!steps)return null;
-    linear=type==='crank';
+
     if(['route','cipher'].includes(type))sign=-1;
   }else return null;
   const [center,up]=projectStops([0,.3].map(y=>axle.localToWorld(new T.Vector3(0,y,.16))));

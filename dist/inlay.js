@@ -26,17 +26,24 @@ export function caseWood(recipe,image){
   return print(1536,512,(c,w,h)=>{
     c.fillStyle='#88572f';c.fillRect(0,0,w,h);
     veneer(c,w,h,image,finishes[recipe.type][0]);
-    for(const y of [15,25,h-15,h-25]){
-      c.fillStyle='#291404';c.fillRect(0,y-3,w,7);
-      c.fillStyle='#efc986';c.fillRect(0,y-2,w,3);
-    }
+    // Tone the figured veneer before fitting real metal stringing to the outline.
+    const [stain,amount]={
+      route:['#b48144',.38],mirror:['#612f20',.55],crank:['#9c6030',.29],
+      whistle:['#59201c',.48],cipher:['#245248',.58],pins:['#733e38',.54],
+      ticket:['#154d44',.78],clock:['#243450',.68],tokens:['#80512f',.42]
+    }[recipe.type];
+    c.globalCompositeOperation='saturation';
+    c.globalAlpha=.52;c.fillStyle='#777';c.fillRect(0,0,w,h);
+    c.globalCompositeOperation='source-over';
+    c.globalAlpha=amount;c.fillStyle=stain;c.fillRect(0,0,w,h);
+    c.globalAlpha=1;
   });
 }
 export function engraving(recipe,width,height,image,lid=false,back=false){
   return print(1536,Math.round(1536*height/width),(c,w,h)=>{
     const [row,tint,name]=finishes[recipe.type];
     c.fillStyle=tint;c.fillRect(0,0,w,h);
-    c.globalAlpha=lid?.85:.30;
+    c.globalAlpha=lid?.58:recipe.enamel?.12:.23;
     veneer(c,w,h,image,row);
     c.globalAlpha=1;
     const shade=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w*.58);
@@ -67,6 +74,12 @@ export function engraving(recipe,width,height,image,lid=false,back=false){
       }
       for(const {x,y} of recipe.controls){
         const r=Math.min(w*.104,h*.23,recipe.type==='clock'?78:525);
+        if(recipe.type==='tokens'||recipe.type==='cipher'&&x>.4){
+          const side=w*(recipe.type==='tokens'?.168:.173);
+          c.save();c.translate(w*x,h*y);c.rotate(Math.PI/4);
+          for(const k of [.66,.72])c.strokeRect(-side*k/2,-side*k/2,side*k,side*k);
+          c.restore();continue;
+        }
         if(['pins','crank','ticket'].includes(recipe.type))continue;
         for(const k of [1.12,1.19,1.38])ring(c,w*x,h*y,r*k);
         c.save();c.translate(w*x,h*y);

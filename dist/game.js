@@ -466,6 +466,15 @@ canvas.addEventListener('pointermove',event=>{
         previewSlider(closest);
         sound('slider',0,.6);
       }
+    }else if(drag.wheel?.rail){
+      // Each detent follows its actual position under the pointer, even at an angle.
+      const {rail,start}=drag.wheel;
+      const current=state.mechanism.latches[drag.hit.index];
+      const distance=p=>Math.hypot(p.x-rail[start].x-dx,p.y-rail[start].y-event.clientY+drag.startY);
+      const next=rail.reduce((best,p,i)=>distance(p)<distance(rail[best])?i:best,current);
+      const delta=next-current;
+      for(let j=0;j<Math.abs(delta);j++)actOn(drag.hit,Math.sign(delta));
+      drag.turns+=Math.abs(delta);
     }else if(drag.wheel){
       const {center,up,steps,sign,linear}=drag.wheel;
       const x=event.clientX-center.x,y=event.clientY-center.y;
@@ -498,7 +507,7 @@ canvas.addEventListener('pointerup',event=>{
   if(consumed||!finished)return;
   if(!finished.moved)actOn(finished.hit);
   else if(finished.rail)moveSlider(finished.notch,true);
-  else if(finished.wheel&&!finished.turns)actOn(finished.hit,finished.travel<-.08?-1:1);
+  else if(finished.wheel&&!finished.wheel.rail&&!finished.turns)actOn(finished.hit,finished.travel<-.08?-1:1);
   else if(finished.tile){
     const dest=pick(event.clientX,event.clientY);
     if(dest?.type==='mechanism'&&dest.index!==finished.hit.index){

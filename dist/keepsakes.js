@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {fittingBlock} from './joinery.js';
 import {instrument,print} from './inlay.js';
 
 const tau=2*Math.PI;
@@ -63,10 +64,22 @@ export function setKeepsake(seat,kind,portrait,papers,door){
   }
   switch(kind){
     case 'stone':{
-      const mineral=surface(0x47a782,.19,.23);
-      const stone=add(new T.IcosahedronGeometry(.39,2),mineral,0,0,.241);
-      stone.scale.set(1.05,.75,.63);
-      mineral.flatShading=true;
+      const jade=print(512,256,(c,w,h)=>{
+        c.fillStyle='#267656';c.fillRect(0,0,w,h);
+        for(let i=0;i<245;i++){
+          const y=i*1.5-46;
+          c.strokeStyle=i%13?'#032f2470':'#bde1988c';
+          c.lineWidth=.6+1.6*Math.cos(i*.13)**2;
+          c.beginPath();c.moveTo(0,y);
+          c.bezierCurveTo(110,y+66*Math.cos(i*.07),370,y-44*Math.sin(i*.15),w,y);
+          c.stroke();
+        }
+      });
+      const mineral=surface(0xffffff,.07,.17,jade);
+      const stone=add(new T.SphereGeometry(.39,64,40),mineral,0,0,.215);
+      stone.scale.set(1.05,.81,.56);
+      ring(.396,.022,.097,gold).scale.y=.78;
+      disk(.42,.055,.012,rim).scale.z=.8;
       break;
     }
     case 'mirror':{
@@ -97,22 +110,27 @@ export function setKeepsake(seat,kind,portrait,papers,door){
     case 'gear':{
       ring(.532,.053,.056,rim);ring(.497,.013,.095,gold);
       ring(.135,.047,.054,gold);
+      ring(.441,.014,.073,rim);
+      ring(.203,.018,.079,rim);
       disk(.097,.107,.068,rim);disk(.046,.025,.134,ink);
       for(let i=0;i<6;i++){
         const a=i*tau/6;
-        add(new T.BoxGeometry(.061,.34,.059),gold,-Math.sin(a)*.326,Math.cos(a)*.326,.054).rotation.z=a;
+        add(fittingBlock(.061,.34,.059),gold,-Math.sin(a)*.326,Math.cos(a)*.326,.054).rotation.z=a;
       }
       for(let i=1;i<30;i++){
         const a=i*tau/30;
-        add(new T.BoxGeometry(.067,.098,.075),gold,-Math.sin(a)*.608,Math.cos(a)*.608,.055).rotation.z=a;
+        add(fittingBlock(.067,.098,.075),gold,-Math.sin(a)*.608,Math.cos(a)*.608,.055).rotation.z=a;
       }
       add(new T.BoxGeometry(.059,.026,.067),rim,0,.585,.055).rotation.z=.21;
       break;
     }
     case 'watch':{
-      sheet('address',1.25,1.08,.002,-.19,.04,-.2);
+      sheet('address',1.43,1.08,.002,-.29,.21,-.19);
       disk(.523,.106,.08,rim);
       ring(.49,.035,.15,gold);
+      ring(.512,.014,.123,gold);
+      ring(.442,.009,.156,rim);
+      for(let j=0;j<9;j++)add(new T.CylinderGeometry(.08,.08,.008,24),rim,0,.504+j*.013,.092);
       disk(.459,.01,.14,surface(0xffffff,.04,.48,instrument('clock')));
       for(const [angle,length,width,h] of [[6+1/3,.225,.036,.16],[4,.365,.019,.181]]){
         const a=angle*tau/12;
@@ -128,7 +146,9 @@ export function setKeepsake(seat,kind,portrait,papers,door){
       tube(.153,1.08,0,rim);
       for(const x of [-.517,-.29,-.252,.438,.478])tube(.166,.024,x,gold);
       tube(.115,.16,-.618,gold);tube(.083,.012,-.705,ink);
-      add(new T.BoxGeometry(.184,.121,.023),ink,-.113,0,.312);
+      add(fittingBlock(.198,.128,.027),ink,-.113,0,.312);
+      add(fittingBlock(.037,.135,.023),gold,-.019,0,.326).rotation.y=.34;
+      for(let j=0;j<4;j++)tube(.158,.008,.247+j*.023,gold);
       ring(.124,.024,.165,gold,.63,0);
       break;
     }

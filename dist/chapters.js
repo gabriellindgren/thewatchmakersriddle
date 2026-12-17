@@ -37,7 +37,7 @@ export const chapters = [
     letter:'“I took you out in that boat once. You screamed the whole way. Ida did the rowing. She was twelve and told me I was holding you wrong.”'
   },
   {
-    title:'The River Mirror', object:'A shard of mirror', finish:'#b88d69', stone:'#9fc4c1',
+    title:'The River Mirror', object:'A silver hand mirror', finish:'#b88d69', stone:'#9fc4c1',
     arrival:'A sheet of tracing paper behind the photograph points to a mahogany box. Two silvered gauges catch the light.',
     note:'Ida copied the marks from the river’s reflection. She wrote the first at the far right. Keep the drawer route as written. Gate, mill, pump.',
     plate:'Read the stamp as Ida saw it in the glass. I Pump, II Mill, III Bridge, IV Gate.',
@@ -86,7 +86,7 @@ export const chapters = [
     letter:'“I bought the stamp when she sent the address. It’s in the top drawer with my old glasses, if it hasn’t stuck to something.”'
   },
   {
-    title:'Where the Road Ends', object:'A tram ticket', finish:'#8d9f9b', stone:'#7ba4ac',
+    title:'Where the Road Ends', object:'Two tram tickets', finish:'#8d9f9b', stone:'#7ba4ac',
     arrival:'The green enamel behind the drums is the colour of the coast tram. It’s the line that takes almost an hour if you go all the way to the end.',
     note:'Read the stops in order and take the marks for those places. The left dial drives the right. The drawer route is Pier, Hill, Pier, Market, Depot.',
     plate:'Stops on the dial route. Lighthouse = Moon. Quarry = Diamond. Hill = Star. Drawer index. I Depot, II Market, III Hill, IV Pier.',
