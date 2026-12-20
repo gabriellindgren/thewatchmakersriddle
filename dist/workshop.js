@@ -25,6 +25,14 @@ const floorY=-8.55;
 const roomHalf=19;
 const ceiling=20;
 
+// How far a camera can back away from a point before it meets the furniture or a wall.
+// The bookshelf, window sill, door and clock stand in front of the walls.
+export const clearSpace=[[-16.3,16],[floorY+1,18],[-15,17.6]];
+export function roomToStepBack(origin,direction){
+  return Math.min(...clearSpace.map(([low,high],i)=>
+    Math.abs(direction[i])<1e-6?Infinity:((direction[i]>0?high:low)-origin[i])/direction[i]));
+}
+
 export function workshopGeometry(){
   const pieces=[];
   const solid=(material,x,y,z,w,h,d)=>pieces.push({material,position:[x,y,z],size:[w,h,d]});

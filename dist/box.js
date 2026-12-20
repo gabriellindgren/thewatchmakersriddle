@@ -6,7 +6,7 @@ import {buildAlternate} from './alternate-box.js';
 import {cases,rearLock} from './mechanisms.js';
 import * as T from './vendor/three.module.min.js';
 import {artifacts,caseDetails} from './chapters.js';
-import {makeWorkshopArt,roomPalette,workshopGeometry} from './workshop.js';
+import {makeWorkshopArt,roomPalette,roomToStepBack,workshopGeometry} from './workshop.js';
 
 export const symbols = ['☉', '☾', '✦', '◇'];
 const tau = Math.PI * 2;
@@ -23,7 +23,8 @@ try {
 }
 
 const scene = new T.Scene();
-const camera = new T.PerspectiveCamera(33, 1, .075, 90);
+const fieldOfView=33;
+const camera = new T.PerspectiveCamera(fieldOfView, 1, .075, 90);
 const root = new T.Group();
 scene.add(root);
 const parts = {};
@@ -586,13 +587,17 @@ function startWebGL(){
     const adjust=viewportHeight/Math.max(111,viewportHeight-controlSpace)*(portrait?Math.max(1,.83/(canvas.clientWidth/Math.max(1,viewportHeight-controlSpace))):1);
     camera.aspect=aspect;
     camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,canvas.clientHeight*(short?.09:.075),canvas.clientWidth,canvas.clientHeight);
-    camera.updateProjectionMatrix();
     // The clock's second lock travels out on a drawer. Lean in over it from behind.
     const drawerOut=activeRecipe?.type==='clock'&&visual.mechanism?.open&&!visual.open;
     drawerReach=T.MathUtils.lerp(drawerReach,drawerOut?T.MathUtils.smoothstep(-Math.cos(phi),.5,.94):0,a);
     const reach=-3.05*drawerReach;
     const d=dist*adjust*(1-.46*drawerReach);
-    camera.position.set(Math.sin(phi)*Math.cos(elev)*d,height+Math.sin(elev)*d,reach+Math.cos(phi)*Math.cos(elev)*d);
+    const away=[Math.sin(phi)*Math.cos(elev),Math.sin(elev),Math.cos(phi)*Math.cos(elev)];
+    // Stop short of the furniture. A wider lens makes up the rest, so the box keeps its size.
+    const near=Math.min(d,roomToStepBack([0,height,reach],away));
+    camera.fov=2*T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(fieldOfView/2))*d/near));
+    camera.updateProjectionMatrix();
+    camera.position.set(away[0]*near,height+away[1]*near,reach+away[2]*near);
     camera.lookAt(0,height,reach);
     if(!reduce)parts.pendulum.rotation.z=.14*Math.sin(now*Math.PI/995);
     const minute=Math.floor(Date.now()/60000);

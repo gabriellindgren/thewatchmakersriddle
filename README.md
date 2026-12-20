@@ -16,7 +16,7 @@ Tab to the box, then Tab again to reach its controls. Up and down choose, Enter 
 
 ## Test
 
-Run `node campaign.test.mjs` with Node.js 22.12 or newer to check riddle constraints, letter recordings, unlock order, saved state, mechanism and keepsake hit detection, shown solutions, control names, drag gestures and repeated control sweeps.
+Run `node campaign.test.mjs` with Node.js 22.12 or newer to check riddle constraints, letter recordings, unlock order, saved state, mechanism and keepsake hit detection, shown solutions, control names, drag gestures, repeated control sweeps and that the camera stays inside the room.
 
 ## Layout
 

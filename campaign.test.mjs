@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
 import {chapters,artifacts} from './dist/chapters.js';
 import {cases,mechanismState,collectTile,playMechanism,footprint,rearLock,rearUnlocked,solveLock,turnPawl} from './dist/mechanisms.js';
+import {clearSpace,roomToStepBack,workshopGeometry} from './dist/workshop.js';
 import {availableControls} from './dist/controls.js';
 import {newCampaign,chooseChapter,dial,move,takeKey,keyTurn,readCampaign,releaseRear} from './dist/campaign.js';
 
@@ -347,3 +348,18 @@ for(const recipe of cases.slice(1)){
   }
 }
 console.log('Angled hits, keepsakes, pinch tracking and reverse turns verified');
+
+// The camera stays in clear space, so nothing but the bench can come between it and the box.
+for(const {position:[x,y,z],size:[w,h,d=0],rotation:[rx,ry]} of workshopGeometry().map(piece=>({rotation:[0,0],...piece}))){
+  if(Math.abs(x)<7.3&&Math.abs(z)<4.6&&y<0&&y>-8.55||rx)continue;
+  const turned=Math.abs(Math.sin(ry))>.5;
+  const centre=[x,y,z],half=[turned?d:w,h,turned?w:d].map(n=>n/2);
+  assert(clearSpace.some(([low,high],i)=>centre[i]-half[i]>=high||centre[i]+half[i]<=low),'In the way: '+centre);
+}
+for(let turn=0;turn<72;turn++)for(const elev of [.06,.4,.8,1.43]){
+  const phi=turn*Math.PI/36,away=[Math.sin(phi)*Math.cos(elev),Math.sin(elev),Math.cos(phi)*Math.cos(elev)];
+  const near=Math.min(34,roomToStepBack([0,1.3,0],away));
+  assert(near>14,'Too close');
+  assert(away.every((n,i)=>[0,1.3,0][i]+n*near>=clearSpace[i][0]-1e-9&&[0,1.3,0][i]+n*near<=clearSpace[i][1]+1e-9));
+}
+console.log('The camera never leaves the room');
