@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chapters,artifacts} from './dist/chapters.js';
-import {cases,mechanismState,collectTile,playMechanism,footprint,rearLock,rearUnlocked,turnPawl} from './dist/mechanisms.js';
+import {cases,mechanismState,collectTile,playMechanism,footprint,rearLock,rearUnlocked,solveLock,turnPawl} from './dist/mechanisms.js';
+import {availableControls} from './dist/controls.js';
 import {newCampaign,chooseChapter,dial,move,takeKey,keyTurn,readCampaign,releaseRear} from './dist/campaign.js';
 
 const lockTurns={
@@ -67,9 +68,9 @@ for(const i of [0,1,1])dial(first,chapters[0],i);
 assert.equal(first.seal,1);
 move(first,chapters[0],3);
 assert.ok(takeKey(first));
-assert.equal(keyTurn(first,chapters[0]),'');
+assert.equal(keyTurn(first),false);
 first.inserted=true;
-assert.equal(keyTurn(first,chapters[0]),'open');
+assert.equal(keyTurn(first),true);
 
 for(const [i,recipe] of cases.entries()){
   if(!i)continue;
@@ -265,6 +266,57 @@ const restored=readCampaign({getItem:()=>JSON.stringify(legacy)});
 assert.equal(restored.levels.length,10);
 assert.ok(restored.levels.every(puzzle=>puzzle.open));
 console.log('Mid-puzzle saves, clock rollover and legacy completed chapters verified');
+
+const older=newCampaign();
+Object.assign(older.levels[0],{seal:3,key:true,open:true,inserted:true,trail:7,turn:4});
+assert.deepEqual(readCampaign({getItem:()=>JSON.stringify(older)}),older);
+
+// The shown solution must work from a fresh lock and from any muddle a player leaves.
+let seed=41;
+const random=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+for(const [i,recipe] of cases.entries()){
+  if(!i)continue;
+  for(let attempt=0;attempt<60;attempt++){
+    const state=mechanismState();
+    for(const n of recipe.solution)playMechanism(recipe,state,n);
+    assert.deepEqual(solveLock(recipe,state).length>0,recipe.type!=='route');
+    if(recipe.type==='route')collectTile(recipe,state);
+    for(let n=0;n<attempt*3;n++)turnPawl(recipe,state,random(rearLock(recipe).labels.length),random(2)?1:-1);
+    const moves=solveLock(recipe,state);
+    assert.ok(moves.length<=34,recipe.type+' '+moves.length);
+    for(const move of moves)assert.ok(turnPawl(recipe,state,...move),recipe.type);
+    assert.ok(rearUnlocked(recipe,state),recipe.type);
+    assert.deepEqual(solveLock(recipe,state),[]);
+  }
+}
+console.log('Second locks can be solved from any position');
+
+// Every fitting has a spoken name at every stage of every box.
+for(const [i,recipe] of cases.entries()){
+  const puzzle=newCampaign().levels[0];
+  const check=()=>{
+    const list=availableControls(i,puzzle);
+    assert.ok(list.length);
+    assert.ok(list.every(({label})=>label&&!/undefined|null|NaN/.test(label)),JSON.stringify(list));
+    return list.map(({type})=>type);
+  };
+  check();
+  if(recipe){
+    for(const n of recipe.solution)playMechanism(recipe,puzzle.mechanism,n);
+    if(recipe.type==='route'){
+      assert.deepEqual(check(),['tile']);
+      collectTile(recipe,puzzle.mechanism);
+    }
+    assert.ok(check().includes('catch'));
+  }else{
+    puzzle.seal=1;assert.ok(check().includes('notch'));
+    puzzle.seal=2;assert.deepEqual(check(),['key']);
+    puzzle.key=true;assert.deepEqual(check(),['lock']);
+  }
+  puzzle.open=true;
+  assert.deepEqual(availableControls(i,puzzle),[]);
+}
+console.log('Every control is named for the keyboard');
 
 const {createPinchTracker}=await import('./dist/pinch.js');
 const ratios=[];

@@ -1,9 +1,10 @@
 import {createEffects} from './effects.js';
 import {createScore} from './music.js';
 import {createPinchTracker} from './pinch.js';
-import {cases,collectTile,needsTile,secondaryReady,playMechanism,rearLock,turnPawl} from './mechanisms.js';
+import {availableControls} from './controls.js';
+import {cases,collectTile,needsTile,secondaryReady,playMechanism,rearLock,rearUnlocked,solveLock,turnPawl} from './mechanisms.js';
 import {boardCenters, interactionSurface, orbit, pick, pressFitting, previewSlider, resetZoom, setChapterAppearance, sliderPositions, showView, syncBox, strikeLock, tugCatch, wheelGesture, zoom} from './box.js';
-import {caseDetails, chapters, markNames as names, marks, notches, turns} from './chapters.js';
+import {caseDetails, chapters, epilogue, markNames as names, marks, notches} from './chapters.js';
 import * as campaignRules from './campaign.js';
 
 const $=(selector)=>document.querySelector(selector);
@@ -40,6 +41,8 @@ function syncAudio(){
 document.addEventListener('visibilitychange',syncAudio);
 let muted=false;
 let keyBusy=false;
+let demonstrating=false;
+let introPending=false;
 let insertedAt=0;
 setChapterAppearance(chapter,campaign.current);
 syncBox(state,true);
@@ -74,8 +77,9 @@ function button(label,callback,{secondary=false,glyph='',title=''}={}){
   return element;
 }
 function render(){
+  $('#workshop').classList.remove('loading');
   playfield.setAttribute('aria-label',recipe?'Interactive 3D puzzle box with '+recipe.title.toLowerCase():'Interactive 3D walnut puzzle box');
-  cameraKeys.textContent=recipe?'Use the arrow keys to look around. Press Enter to inspect the mechanism or Home for the workbench. Use plus and minus to zoom.':originalCameraKeys;
+  cameraKeys.textContent=recipe?'Use the arrow keys to look around. Press Enter to inspect the mechanism or Home for the workbench. Use plus and minus to zoom. Press Tab for the controls on the box.':originalCameraKeys;
   $('#chapter-count').textContent='Box '+['I','II','III','IV','V','VI','VII','VIII','IX','X'][campaign.current];
   $('#chapter-title').textContent=chapter.title;
   $('#arrival').textContent=chapter.arrival;
@@ -84,8 +88,73 @@ function render(){
   $('#bench-key span').textContent=state.inserted?'Key in lock':'Brass key';
   $('.inventory-label').textContent=state.inserted?'ON THE LID':'ON THE BENCH';
   $('#hint').hidden=state.open;
+  $('#discover').hidden=!state.open;
+  renderControls();
   // Announce physical changes without giving away the next move.
   status.textContent=state.open?'The box opens.':feedback;
+}
+// The same fittings as buttons, shown while the keyboard is on them.
+const controlBar=$('#controls');
+const controlList=$('#control-list');
+let controls=[];
+const controlKey=({type,index})=>type+(index??'');
+function renderControls(){
+  const next=availableControls(campaign.current,state);
+  const focused=controlList.contains(document.activeElement);
+  const same=next.length===controls.length&&next.every((control,i)=>controlKey(control)===controlKey(controls[i]));
+  controls=next;
+  controlBar.hidden=!next.length;
+  if(same){
+    next.forEach(({label},i)=>{controlList.children[i].textContent=label});
+    return;
+  }
+  controlList.replaceChildren(...next.map((_,i)=>{
+    const element=document.createElement('button');
+    element.type='button';
+    element.textContent=next[i].label;
+    element.onfocus=()=>faceControl(controls[i]);
+    element.onclick=()=>useControl(i);
+    return element;
+  }));
+  if(focused)(controlList.firstElementChild??$('#discover')).focus();
+}
+function faceControl({type}){
+  const side=recipe?workingView():{dial:'front',notch:'right',tray:'left',plaque:'back',key:'right',lock:'top'}[type];
+  if(side===view)return;
+  view=side;
+  showView(side);
+}
+function useControl(i,direction=1){
+  const control=controls[i];
+  if(!control||demonstrating)return;
+  if(control.says)feedback=control.says;
+  else{
+    feedback='';
+    actOn(control,direction);
+    if(!feedback&&controls[i]&&controlKey(controls[i])===controlKey(control))feedback=controls[i].label;
+  }
+  render();
+}
+controlBar.addEventListener('keydown',event=>{
+  const i=[...controlList.children].indexOf(document.activeElement);
+  if(i<0)return;
+  const step={ArrowDown:1,ArrowUp:-1}[event.key],turn={ArrowRight:1,ArrowLeft:-1}[event.key];
+  if(!step&&!turn)return;
+  event.preventDefault();
+  if(step)controlList.children[(i+step+controls.length)%controls.length].focus();
+  else useControl(i,turn);
+});
+// Where the next fitting to use sits on the case.
+function workingView(){
+  if(state.open)return 'open';
+  if(!state.mechanism.open)return recipe.layout;
+  const {mount}=rearLock(recipe);
+  return needsTile(recipe,state.mechanism)||mount==='drawer'?'back':mount;
+}
+// Let the lid lift, then bring the camera round to what was inside.
+function revealKeepsake(){
+  const puzzle=state;
+  setTimeout(()=>{if(state===puzzle&&state.open)switchView('open')},650);
 }
 function useMechanism(index,direction=1){
   if(!recipe||state.open)return;
@@ -129,6 +198,7 @@ function pullCatch(){
   sound('lid-open');
   sound('discovery',1.65);
   save();
+  revealKeepsake();
 }
 function bellowsSound(long,pitch=630){
   if(!audio||muted)return;
@@ -179,7 +249,7 @@ function takeKey(){
   sound('key-pickup');
   save();
 }
-function openBox(direction){
+function openBox(){
   if(keyBusy||!state.key||state.open)return;
   if(!state.inserted){
     state.inserted=true;
@@ -193,7 +263,7 @@ function openBox(direction){
   const puzzle=state;
   const remaining=420-(performance.now()-insertedAt);
   if(remaining>0){
-    setTimeout(()=>{keyBusy=false;if(state===puzzle)openBox(direction)},remaining+1);
+    setTimeout(()=>{keyBusy=false;if(state===puzzle)openBox()},remaining+1);
     return;
   }
   const turning={...state,turning:true};
@@ -202,23 +272,18 @@ function openBox(direction){
   setTimeout(()=>{
     keyBusy=false;
 
-    if(state===puzzle)finishTurn(direction);
+    if(state===puzzle)finishTurn();
   },520);
 }
-function finishTurn(direction){
-  const result=campaignRules.keyTurn(state,chapter,direction);
-  if(!result)return;
-  if(result==='open'){
-    const next=campaign.current+1;
-    if(next===campaign.levels.length&&next<chapters.length)campaign.levels.push(campaignRules.newPuzzle());
-    feedback='';
-    sound('lid-open');
-    sound('discovery',1.65);
-  }else{
-    if(result==='miss')sound('mechanism-fail');
-    feedback=result==='miss'?'The key springs back to its starting position.':'The key catches.';
-  }
+function finishTurn(){
+  if(!campaignRules.keyTurn(state))return;
+  const next=campaign.current+1;
+  if(next===campaign.levels.length&&next<chapters.length)campaign.levels.push(campaignRules.newPuzzle());
+  feedback='';
+  sound('lid-open');
+  sound('discovery',1.65);
   save();
+  revealKeepsake();
 }
 function displayPanel(kicker,title,paragraphs,controls=[],kind='paper'){
   $('#panel-text').classList.remove('privacy-text');
@@ -247,15 +312,34 @@ function chapterIntro(){
 }
 dialog.addEventListener('close',()=>{
   if(dialog.dataset.kind==='letter')sound('letter-close');
+  if(introPending&&!dialog.open){
+    introPending=false;
+    if(untouched())chapterIntro();
+  }
 });
+function untouched(){
+  return campaign.levels.length===1&&JSON.stringify(state)===JSON.stringify(campaignRules.newPuzzle());
+}
+const noteText=()=>recipe?.note??chapter.note;
+function pinNote(pinned){
+  const text=$('#pinned-note');
+  text.hidden=!pinned;
+  $('#pinned-text').textContent=pinned?noteText():'';
+  $('#case-notes').classList.toggle('has-pin',pinned);
+}
+const notePinned=()=>!$('#pinned-note').hidden;
 function letter(){
   sound('letter-open');
   displayPanel('',caseDetails[campaign.current].note,[
     ['My dear,','salutation'],
-    [recipe?.note??chapter.note,'hand'],
+    [noteText(),'hand'],
     ['With love,','signoff'],
     ['Father','signature']
-  ],[],'letter');
+  ],[button(notePinned()?'Unpin':'Pin by the box',()=>{
+    const pinned=!notePinned();
+    pinNote(pinned);
+    if(pinned&&sidebar.inert)sidebarToggle.click();
+  })],'letter');
 }
 function engraving(){
   feedback='';state.rubbing=true;persist();render();
@@ -267,13 +351,27 @@ function engraving(){
 }
 function ending(){
   const hasNext=campaign.current<chapters.length-1;
-  displayPanel(hasNext?'BOX UNLOCKED':'FINAL CHAPTER COMPLETE',chapter.object,[
+  displayPanel(hasNext?'BOX UNLOCKED':'THE LAST BOX',chapter.object,[
     [chapter.discovery],
     [chapter.letter,'verse']
   ],[
-    hasNext?button('Continue to chapter '+chapterNumber(campaign.current+1),()=>loadChapter(campaign.current+1,true),{glyph:'note'}):button('Open the journal',journal,{glyph:'note'}),
+    hasNext?button('Continue to chapter '+chapterNumber(campaign.current+1),()=>loadChapter(campaign.current+1,true),{glyph:'note'}):button('Write the postcard',lastPage,{glyph:'note'}),
     button('Back to the box',()=>dialog.close(),{secondary:true})
   ],'paper');
+}
+function lastPage(){
+  sound('letter-open');
+  displayPanel('EPILOGUE',epilogue.title,epilogue.paragraphs.map(text=>[text]),[
+    button('Open the journal',journal),
+    button('Back to the workshop',()=>dialog.close(),{secondary:true})
+  ]);
+}
+function reread(index){
+  const entry=chapters[index];
+  sound('letter-open');
+  displayPanel('BOX '+chapterNumber(index),entry.object,[[entry.discovery],[entry.letter,'verse']],[
+    button('Back to the journal',journal)
+  ]);
 }
 function loadChapter(index,showStory=false){
   if(!campaignRules.chooseChapter(campaign,index))return;
@@ -283,6 +381,8 @@ function loadChapter(index,showStory=false){
   chapter=chapters[index];
   recipe=cases[index];
   hintCounts=[0,0,0];
+  demonstrating=false;
+  pinNote(false);
   setChapterAppearance(chapter,index);
   syncBox(state,true);
   switchView(state.open?'open':'overview');
@@ -293,7 +393,10 @@ function journal(){
   const completed=campaign.levels.filter(level=>level.open).length;
   displayPanel('WORKSHOP JOURNAL','A cabinet of ten boxes',[
     [completed+' of '+chapters.length+' chapters solved.']
-  ],[button('Read current note',letter,{glyph:'note',secondary:true})]);
+  ],[
+    ...(completed===chapters.length?[button('Read the last page',lastPage)]:[]),
+    button('Read current note',letter,{glyph:'note',secondary:true})
+  ]);
   const list=document.createElement('ol');
   list.className='journal-list';
   const unlockNext=campaign.levels.at(-1)?.open;
@@ -317,17 +420,29 @@ function journal(){
     }
     item.append(number,title,detail);
     row.append(item);
+    if(visited?.open){
+      const again=document.createElement('button');
+      again.type='button';
+      again.className='journal-letter';
+      again.textContent='Letter';
+      again.setAttribute('aria-label','Letter from '+entry.title);
+      again.onclick=()=>reread(index);
+      row.append(again);
+    }
     list.append(row);
   });
   $('#panel-text').append(list);
 }
 function hint(){
-  if(state.open)return;
+  if(state.open||demonstrating)return;
   if(recipe&&state.mechanism.open){
-    const message=needsTile(recipe,state.mechanism)
-      ?'The far bank is on the other side of the case. A piece of the river print is resting there.'
-      :rearLock(recipe).tip;
-    displayPanel(chapterLabel()+' · HINT','The second lock',[[message]],[button('Back to the box',()=>dialog.close())]);
+    const missing=needsTile(recipe,state.mechanism),ready=rearUnlocked(recipe,state.mechanism);
+    const message=missing?'The far bank is on the other side of the case. A piece of the river print is resting there.':
+      ready?'Everything is in place. Pull the catch beside the lock.':rearLock(recipe).tip;
+    displayPanel(chapterLabel()+' · HINT','The second lock',[[message]],[
+      button('Back to the box',()=>dialog.close()),
+      ...(missing||ready?[]:[button('Show solution',demonstrate,{secondary:true})])
+    ]);
     return;
   }
   if(recipe){
@@ -342,14 +457,33 @@ function hint(){
     [['The signature',chapter.nudge],['The celestial dials','From left to right, set the upper marks to '+chapter.dials.map(n=>names[n]).join(', ')+'.']],
     [['The counting tray','The dials released something on the side opposite the slider.'],
      ['The brass tongue','Count the pieces with the same mark, then compare that number with the notches.']],
-    state.key&&chapter.heart?
-      [['The heart lock','The watchmaker’s note tells you which ways to turn the key.'],['The key turns','Turn the key in this order. '+chapter.heart.map(direction=>turns[direction]).join(' · ')+'.']]:
-      [['The heart lock',state.key?'Inspect the circular plate on top. Turn the brass key in its center.':'Take the brass key from the open drawer, then inspect the lid.']]
+    [['The heart lock',state.key?'Inspect the circular plate on top. Turn the brass key in its center.':'Take the brass key from the open drawer, then inspect the lid.']]
   ];
   const group=hints[state.seal];
   const index=Math.min(hintCounts[state.seal]++,group.length-1);
   const [title,message]=group[index];
   displayPanel(chapterLabel()+' · HINT',title,[[message]],[button('Back to the box',()=>dialog.close()),...(index<group.length-1?[button('Another hint',hint,{secondary:true})]:[])]);
+}
+// Work the second lock in front of the player, then leave the catch to them.
+function demonstrate(){
+  const puzzle=state,moves=solveLock(recipe,state.mechanism);
+  dialog.close();
+  demonstrating=true;
+  switchView(workingView());
+  const pace=Math.max(260,Math.min(520,9000/moves.length));
+  const step=()=>{
+    if(state!==puzzle||!demonstrating)return;
+    const move=moves.shift();
+    if(move){
+      usePawl(...move);
+      setTimeout(step,pace);
+      return;
+    }
+    demonstrating=false;
+    feedback='The lock is set. Pull the catch.';
+    render();
+  };
+  setTimeout(step,1100);
 }
 function restart(){
   displayPanel(chapterLabel(),'Reset this puzzle?',[
@@ -358,6 +492,7 @@ function restart(){
     state=campaignRules.newPuzzle();
     campaign.levels[campaign.current]=state;
     hintCounts=[0,0,0];
+    demonstrating=false;
     syncBox(state,true);
     switchView('overview');
     save();
@@ -395,7 +530,7 @@ function toggleSound(){
   $('#audio').setAttribute('aria-label',$('#audio').title);
 }
 function canUse(hit){
-  if(!hit)return false;
+  if(!hit||demonstrating)return false;
   if(state.open)return hit.type==='artifact';
   if(recipe){
     if(hit.type==='tile')return needsTile(recipe,state.mechanism);
@@ -573,8 +708,7 @@ canvas.addEventListener('keydown',event=>{
   if(event.key==='0')resetZoom();
   if(recipe&&event.key==='Enter'){
     event.preventDefault();
-    const mount=needsTile(recipe,state.mechanism)?'back':rearLock(recipe).mount;
-    switchView(state.open?'open':!state.mechanism.open?recipe.layout:mount==='drawer'?'back':mount);
+    switchView(workingView());
   }
 });
 const sidebar=$('#case-notes');
@@ -699,7 +833,15 @@ document.addEventListener('fullscreenchange',()=>{
 });
 $('#hint').onclick=hint;
 $('#journal').onclick=journal;
+$('#discover').onclick=ending;
+$('#unpin').onclick=()=>{
+  pinNote(false);
+  $('#letter').focus();
+};
 $('#restart').onclick=restart;
 dialog.addEventListener('click',event=>{if(event.target===dialog||dialog.dataset.kind==='letter')dialog.close()});
 render();
-if(saving===null)privacy();
+if(saving===null){
+  introPending=true;
+  privacy();
+}else if(untouched())chapterIntro();

@@ -229,6 +229,79 @@ export function turnPawl(recipe,state,index,direction=1){
   }
   return true;
 }
+const marblePath=[4,8,12,13,9,5,1,2,3,7,6,10,11,15,14];
+const pegMoves=[2,4,5,3,1,0,2,4,6,5,3,1,2,4,3];
+const shortest=(from,to,size)=>{
+  const ahead=(to-from+size)%size;
+  return ahead<=size/2?Array(ahead).fill(1):Array(size-ahead).fill(-1);
+};
+// Search from both ends so even a thoroughly mixed print resolves at once.
+function slidePrint(from,to){
+  const key=a=>a.join('');
+  if(key(from)===key(to))return [];
+  const sides=[from,to].map(a=>({seen:new Map([[key(a),null]]),edge:[a]}));
+  const trail=(side,k)=>{
+    const steps=[];
+    for(let link=side.seen.get(k);link;link=side.seen.get(link.back))steps.push(link);
+    return steps;
+  };
+  while(sides.every(side=>side.edge.length)){
+    const turn=sides[0].edge.length<=sides[1].edge.length?0:1;
+    const side=sides[turn],other=sides[1-turn],next=[];
+    for(const a of side.edge){
+      const gap=a.indexOf(8);
+      for(let i=0;i<9;i++){
+        if(distance(i,gap,3)!==1)continue;
+        const b=[...a];[b[i],b[gap]]=[8,a[i]];
+        const k=key(b);
+        if(side.seen.has(k))continue;
+        side.seen.set(k,{back:key(a),index:i,gap});
+        next.push(b);
+        if(other.seen.has(k)){
+          return [...trail(sides[0],k).reverse().map(step=>step.index),...trail(sides[1],k).map(step=>step.gap)];
+        }
+      }
+    }
+    side.edge=next;
+  }
+  return [];
+}
+// The moves that finish the second lock from wherever the player left it.
+export function solveLock(recipe,state){
+  if(!secondaryReady(recipe,state)||rearUnlocked(recipe,state))return [];
+  const a=state.latches,{targets,alphabet,linked}=rearLock(recipe);
+  const steps=list=>list.map(index=>[index,1]);
+  // Four entries fill a register. The next one clears it.
+  const enter=current=>steps(current.length<4&&current.every((n,i)=>n===targets[i])?targets.slice(current.length):
+    [...Array((4-current.length)%4).fill(targets[0]),...targets]);
+  switch(recipe.type){
+    case 'route':return steps(slidePrint(a,targets));
+    case 'crank':{
+      const path=[0,...marblePath];
+      return steps(a.every((n,i)=>n===path[i])?path.slice(a.length):path);
+    }
+    case 'whistle':return enter(state.echo);
+    case 'cipher':return enter(a);
+    case 'pins':
+      for(let set=0;set<1024;set++){
+        const left=a.map((value,i)=>targets.reduce((sum,_,j)=>sum^(set>>j&1&Number(distance(i,j,5)<=1)),value));
+        if(left.every((value,i)=>value===targets[i]))return steps(targets.flatMap((_,j)=>set>>j&1?[j]:[]));
+      }
+      return [];
+    case 'ticket':return steps(a.flatMap((value,i)=>value===targets[i]?[]:[i]));
+    case 'tokens':return steps(correct(a,initialLock(recipe))?pegMoves:[7,...pegMoves]);
+    default:{
+      const moves=[],size=alphabet.length;
+      let carried=0;
+      a.forEach((value,i)=>{
+        const turns=shortest((value+carried+size)%size,targets[i],size);
+        moves.push(...turns.map(direction=>[i,direction]));
+        carried=linked?turns.reduce((sum,n)=>sum+n,0):0;
+      });
+      return moves;
+    }
+  }
+}
 export function footprint(recipe){
   const [w,,d]=recipe.size,a=w/2,b=d/2,[x,z]=recipe.bevel;
   if(['clock','whistle','mirror'].includes(recipe.type)){

@@ -9,9 +9,6 @@ export const roomPalette={
   shadow:{color:'#19120e'},
   glass:{color:'#395256',texture:'forest',unlit:true},
   brass:{color:'#94703e'},
-  wax:{color:'#d2a46e'},
-  flame:{color:'#ffc36c',unlit:true},
-  wire:{color:'#2d1d16'},
   red:{color:'#623934'},
   green:{color:'#414f43'},
   blue:{color:'#384850'},
@@ -146,17 +143,6 @@ export function workshopGeometry(){
     casing(mat,.13,y,0,1.30,h,w);
   plane('clock',X+.60,Y+1.29,Z,3.18,3.18,0,Math.PI/2);
   plane('pendulum',X+.62,Y-1.65,Z,1.44,2.24,0,Math.PI/2);
-
-  const candleX=-5.43,candleZ=.95;
-  const round=(material,y,width,height,shape='round')=>pieces.push({
-    material,position:[candleX,y,candleZ],size:[width,height,width],shape
-  });
-  // Turned brass rings for the CSS renderer.
-  for(const [y,width,height] of [[.032,.74,.064],[.078,.65,.034],[.11,.48,.042],[.145,.32,.05],[.20,.2,.08],[.28,.25,.085],[.37,.16,.12],[.45,.29,.05],[.495,.48,.05],[.535,.61,.038],[.595,.38,.088]])
-    round('brass',y,width,height);
-  round('wax',1.0,.31,.76);
-  round('wire',1.41,.016,.096);
-  round('flame',1.56,.116,.34,'flame');
   return pieces;
 }
 
@@ -298,87 +284,4 @@ export async function makeWorkshopArt(wood){
   });
   return {oak:surfaceWood,frame:surfaceWood,boards:tile(0,0),floor:oldOak,plaster:tile(0,1),bench,forest,clock,pendulum,surfaceWood,pages,...bindings};
 
-}
-
-export function mountWorkshop(make,parent,art){
-  const world=make('workshop-world',parent);
-  for(const [name,image] of Object.entries(art)){
-    if(name==='surfaceWood')continue;
-    world.style.setProperty('--room-'+name,'url('+image.toDataURL('image/webp',.87)+')');
-  }
-  const pixels=100;
-  const place=(x,y,z)=>'translate3d('+x*pixels+'px,'+(115-y*pixels)+'px,'+z*pixels+'px)';
-  const face=(material,parent,width,height,transform,tone,centered=false)=>{
-    const panel=make('workshop-surface',parent);
-    panel.style.width=width*pixels+'px';
-    panel.style.height=height*pixels+'px';
-    panel.style.left=-width*pixels/2+'px';
-    panel.style.top=-height*pixels/2+'px';
-    panel.style.transform=transform;
-    panel.style.backgroundColor=roomPalette[material].color;
-    if(material==='glass')panel.classList.add('window-glass');
-    const image=roomPalette[material].texture;
-    const shade='linear-gradient(rgba(12,9,7,'+tone+'),rgba(12,9,7,'+tone+'))';
-    if(image){
-      panel.style.backgroundImage=shade+', var(--room-'+image+')';
-      if(material==='boards'||material==='plaster')panel.style.backgroundSize='100% 100%, 840px auto';
-    }else if(['red','green','blue','ochre'].includes(material)){
-      panel.style.backgroundImage=shade+', linear-gradient(180deg,transparent 11%,#c3996b66 12% 13%,transparent 14% 85%,#c3996b55 86% 87%,transparent 88%)';
-      panel.style.boxShadow='inset 0 0 6px #19120e70';
-    }else panel.style.backgroundImage=shade;
-    if(material==='clock'&&centered){
-      panel.style.borderRadius='50%';
-      setInterval(()=>{drawDial(art.clock.getContext('2d'));world.style.setProperty('--room-clock','url('+art.clock.toDataURL()+')')},60000);
-    }
-    if(material==='pendulum'){
-      panel.style.background='center / contain no-repeat var(--room-pendulum)';
-      panel.style.transformOrigin='50% 0';
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        panel.animate([-8,8].map(a=>({transform:transform+' rotateZ('+a+'deg)'})),{duration:995,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
-    }
-  };
-  for(const {material,position,size,shape:profile,rotation=[0,0]} of workshopGeometry()){
-    const [x,y,z]=position,[w,h,d]=size,[rx,ry,rz=0]=rotation;
-    const rotationCSS=' rotateY('+ry+'rad) rotateX('+(-rx)+'rad) rotateZ('+(-rz)+'rad)';
-    const transform=place(x,y,z)+rotationCSS;
-    if(!d){
-      const tone={bench:.07,floor:.20,glass:.16,clock:.17,plaster:.40}[material]??.22;
-      face(material,world,w,h,transform,tone,true);
-      continue;
-    }
-    const shape=make('workshop-volume',world);
-    shape.style.transform=transform;
-    if(profile==='round'||profile==='flame'){
-      const segments=18;
-      const strip=w*Math.tan(Math.PI/segments);
-      if(profile==='round'){
-        face(material,shape,w,w,'rotateX(90deg) translateZ('+h*pixels/2+'px)',.19);
-        shape.lastElementChild.style.borderRadius='50%';
-      }
-      for(let index=0;index<segments;index++){
-        const angle=index*360/segments;
-        face(material,shape,strip,h,'rotateY('+angle+'deg) translateZ('+w*pixels/2+'px)',profile==='flame'?0:.20+.24*(1+Math.cos(angle*Math.PI/180))/2);
-        const panel=shape.lastElementChild;
-        const light=.5+.5*Math.cos((angle+50)*Math.PI/180);
-        if(material==='wax'){
-          panel.style.background='linear-gradient(#ffde93,#edcd96 15%,#bd995f 92%,#a17a4c)';
-          panel.style.filter='brightness('+(.62+.42*light)+')';
-          if(index%5===1)panel.classList.add('wax-drop');
-        }
-        if(material==='brass'){
-          panel.style.background='linear-gradient(#dda85d,#966237 24%,#62371c 82%,#c99749)';
-          panel.style.filter='brightness('+(.52+light**3)+')';
-        }
-      }
-      if(profile==='flame')shape.classList.add('candle-flame');
-      continue;
-    }
-    for(const [width,height,offset,turn,tone] of [
-      [w,h,d/2,'rotateY(0deg)',.23],[w,h,d/2,'rotateY(180deg)',.50],
-      [d,h,w/2,'rotateY(90deg)',.36],[d,h,w/2,'rotateY(-90deg)',.18],
-      [w,d,h/2,'rotateX(90deg)',.08],[w,d,h/2,'rotateX(-90deg)',.55]
-    ]){
-      face(material,shape,width,height,turn+' translateZ('+offset*pixels+'px)',material==='flame'?0:tone);
-    }
-  }
 }

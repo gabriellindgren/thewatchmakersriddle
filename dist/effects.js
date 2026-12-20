@@ -10,9 +10,8 @@ export function createEffects(context){
   const clips=new Map(), active=new Set();
   let enabled=false, generation=0;
   async function load(name){
-    const file=name==='candle'?'candle.wav':name+'.mp3';
-    const response=await fetch(new URL('sounds/'+file,import.meta.url));
-    if(!response.ok)throw Error(file);
+    const response=await fetch(new URL('sounds/'+name+'.mp3',import.meta.url));
+    if(!response.ok)throw Error(name);
     return context.decodeAudioData(await response.arrayBuffer());
   }
   function play(name,delay=0,volume=1){

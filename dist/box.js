@@ -39,6 +39,7 @@ const viewPositions = {
 let goal = [...viewPositions.overview], cameraState = [...goal];
 let sliderPreview=null;
 let inspectionDistance=viewPositions.overview[2];
+let drawerReach=0;
 const dialTurns = [0,0,0];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lamp = new T.PointLight(0xffb069, 25, 16, 2);
@@ -245,8 +246,7 @@ function buildWorkshop(){
     if(name==='glass')parts.rain=weatheredGlass(material);
     materials.set(name,material);
   }
-  for(const {material,position,size,shape,rotation=[0,0]} of workshopGeometry()){
-    if(shape==='round'||shape==='flame')continue;
+  for(const {material,position,size,rotation=[0,0]} of workshopGeometry()){
     const [w,h,d]=size;
     const geometry=material==='clock'?new T.CircleGeometry(w/2,80):
       d?new T.BoxGeometry(w,h,d):new T.PlaneGeometry(w,h);
@@ -311,7 +311,6 @@ function build(){
   const right=group(root,2.237,0,0,Math.PI/2);
   const back=group(root,0,0,-1.477,Math.PI);
   const left=group(root,-2.237,0,0,-Math.PI/2);
-  parts.cornerFittings=[];
   for (const [side,w] of [[front,4.4],[right,2.8],[back,4.4],[left,2.8]]){
     if(side===left)continue;
     block(side,0,1.245,-.009,w-.39,1.33,.047,frame);
@@ -321,7 +320,6 @@ function build(){
     face(side,0,1.25,.056,w-.65,1.09,ornaments(900,270));
     for (const x of [-(w/2-.15),w/2-.15]){
       const fitting=group(side,x,0,0);
-      parts.cornerFittings.push(fitting);
       plate(fitting,0,1.56,.024,.20,.63,.074);
       plate(fitting,0,.77,.024,.20,.32,.073);
       [1.84,1.56,1.29,.88,.67].forEach(y=>screw(fitting,0,y,.069,.042));
@@ -433,9 +431,6 @@ function build(){
   screw(slider,0,0,.135,.048);
   slider.children.forEach(piece=>target(piece,'slider'));
   parts.slider=slider;
-  parts.latch=group(sideCover,.93,1.22,.13);
-  target(cylinder(parts.latch,0,0,.02,.079,.05,bronze,24),'latch');
-  target(cylinder(parts.latch,0,0,.06,.053,.05,lightGold,24),'latch');
   parts.notches=[];
   for (let i=0;i<4;i++){
     const x=-.61+i*.404;
@@ -484,14 +479,6 @@ function build(){
     }
     for(const [text,px,py] of [['✦',x,y-183],['☉',x+182,y],['✧',x,y+185],['☾',x-181,y]])engraving(c,text,px,py,36);
   }));
-  parts.teaRing=face(top,-1.03,-.52,.012,.67,.67,displayTexture(260,260,(c)=>{
-    for(let i=0;i<6;i++){
-      c.strokeStyle=['#42261535','#5b381d45','#d49b643b'][i%3];
-      c.lineWidth=1+i*.7;
-      c.beginPath();c.ellipse(130+i*.58,129-i*.35,112-i*1.1,97+i*.3,.1,i*.41,tau-i*.16);c.stroke();
-    }
-  }));
-  parts.teaRing.visible=false;
   for (const x of [-1.94,1.94])for(const y of [-1.105,1.105])screw(top,x,y,.027,.059);
   target(cylinder(top,0,0,.045,.59,.071,bronze),'lock');
   target(cylinder(top,0,0,.090,.47,.035,frame),'lock');
@@ -600,9 +587,13 @@ function startWebGL(){
     camera.aspect=aspect;
     camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,canvas.clientHeight*(short?.09:.075),canvas.clientWidth,canvas.clientHeight);
     camera.updateProjectionMatrix();
-    const d=dist*adjust;
-    camera.position.set(Math.sin(phi)*Math.cos(elev)*d,height+Math.sin(elev)*d,Math.cos(phi)*Math.cos(elev)*d);
-    camera.lookAt(0,height,0);
+    // The clock's second lock travels out on a drawer. Lean in over it from behind.
+    const drawerOut=activeRecipe?.type==='clock'&&visual.mechanism?.open&&!visual.open;
+    drawerReach=T.MathUtils.lerp(drawerReach,drawerOut?T.MathUtils.smoothstep(-Math.cos(phi),.5,.94):0,a);
+    const reach=-3.05*drawerReach;
+    const d=dist*adjust*(1-.46*drawerReach);
+    camera.position.set(Math.sin(phi)*Math.cos(elev)*d,height+Math.sin(elev)*d,reach+Math.cos(phi)*Math.cos(elev)*d);
+    camera.lookAt(0,height,reach);
     if(!reduce)parts.pendulum.rotation.z=.14*Math.sin(now*Math.PI/995);
     const minute=Math.floor(Date.now()/60000);
     if(parts.minute!==minute){
@@ -678,7 +669,6 @@ function startWebGL(){
 if(renderer){
   try{startWebGL()}catch(error){showWebGLMessage(error)}
 }else showWebGLMessage();
-export const has3D=true;
 export const interactionSurface=canvas.parentElement;
 export function showView(name){
   let chosen=viewPositions[name];
@@ -714,7 +704,6 @@ export function resetZoom(){
 }
 export function setChapterAppearance(chapter,index){
   const model=caseDetails[index];
-  const plain=index===artifacts.length-1;
   activeRecipe=cases[index];
   if(!ready)return;
   if(alternate){
@@ -731,8 +720,6 @@ export function setChapterAppearance(chapter,index){
     return;
   }
   parts.relic.position.set(0,-.055,0);
-  parts.cornerFittings.forEach(fitting=>fitting.visible=!plain);
-  parts.teaRing.visible=plain;
   walnut.color.set(model.stain).lerp(new T.Color('#f6dcb9'),.57);
   frame.color.set(model.stain).lerp(new T.Color('#9f7756'),.62);
   burl.color.set(model.stain).lerp(new T.Color('#dabb8e'),.50);
@@ -749,7 +736,6 @@ export function setChapterAppearance(chapter,index){
   bronze.color.set(chapter.finish).lerp(new T.Color('#f5c69b'),.48);
   gilt.color.set(chapter.finish).lerp(new T.Color('#b58044'),.48);
   parts.innerLight.color.set(chapter.stone);
-  parts.latch.visible=!chapter.simple;
   const mat=parts.plaque.material;
   mat.map?.dispose();
   mat.map=displayTexture(700,216,(c)=>{

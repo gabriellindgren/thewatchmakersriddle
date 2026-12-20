@@ -668,7 +668,7 @@ function buildBoard(root,cover,recipe,kit){
   const mix=T.MathUtils.lerp;
   if(type==='route'){
     // Every moving tile samples the same print. UVs stay attached to the wood.
-    const texture=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load('materials/crossing.png');
+    const texture=typeof Image==='undefined'?new T.Texture():new T.TextureLoader().load('materials/crossing.webp');
     texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
     resources.push(texture);
     const art=material({map:texture,roughness:.61,emissiveMap:texture,emissive:0x888888});

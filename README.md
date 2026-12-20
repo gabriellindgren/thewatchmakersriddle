@@ -8,14 +8,19 @@ From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --di
 
 The static files in `dist/` are the editable source. No build, package installation or external asset server is required.
 
+## Keyboard
+
+Tab to the box, then Tab again to reach its controls. Up and down choose, Enter uses and left and right turn. With the box focused, the arrow keys look around, Enter moves to the working side and Home returns to the workbench.
+
 ## Test
 
-Run `node campaign.test.mjs` with Node.js 22.12 or newer to check riddle constraints, unlock order, saved state, mechanism and keepsake hit detection, drag gestures and repeated control sweeps.
+Run `node campaign.test.mjs` with Node.js 22.12 or newer to check riddle constraints, unlock order, saved state, mechanism and keepsake hit detection, shown solutions, control names, drag gestures and repeated control sweeps.
 
 ## Layout
 
-- `dist/index.html`, `game.js` and the stylesheets connect the controls, story and scene.
-- `dist/campaign.js`, `chapters.js` and `mechanisms.js` define the puzzles. Secondary puzzles include a sliding print, a marble path, fare stamps, linked lamps, a ticket punch, winding drums and a jumping-peg puzzle. The sliding print stays locked until the player finds its missing tile. It uses one shared texture in `dist/materials/crossing.png`.
+- `dist/index.html`, `game.js` and `interface.css` connect the controls, story and scene.
+- `dist/campaign.js`, `chapters.js` and `mechanisms.js` define the puzzles. `mechanisms.js` also works out the shown solution for each second lock. Secondary puzzles include a sliding print, a marble path, fare stamps, linked lamps, a ticket punch, winding drums and a jumping-peg puzzle. The sliding print stays locked until the player finds its missing tile. It uses one shared texture in `dist/materials/crossing.webp`.
+- `dist/controls.js` names the fittings that can move, for keyboard play and screen readers.
 - `dist/box.js`, `alternate-box.js`, `fittings.js`, `release.js`, `inlay.js` and `workshop.js` draw the scene with the bundled Three.js modules in `dist/vendor/`.
 - `dist/rain.js` draws rain on the workshop window and adds depth to the forest as the camera moves.
 - `dist/joinery.js` builds the case edges and `dist/keepsakes.js` builds the objects inside each box.

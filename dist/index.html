@@ -22,8 +22,7 @@
 <meta name="twitter:image" content="https://thewatchmakersriddle.com/workshop-card.jpg">
 <meta name="twitter:image:alt" content="The Watchmaker’s Riddle — a walnut puzzle box with three brass dials, a key and a pocket watch on a candlelit bench.">
 <link rel="icon" href="watch-dial.png" sizes="64x64" type="image/png">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="interface.css?v=10">
+<link rel="stylesheet" href="interface.css?v=11">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -42,7 +41,7 @@
 <symbol id="sidebar" viewBox="0 0 24 24"><path d="M4 20c4-5 10-10 14-14M7 17Q4 6 21 3q0 7-4 9l-4 1 1 2-7 2Z"/></symbol>
 <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14M5 8l4 1m6 0 4-1M5 11l4 1m6 0 4-1"/></symbol>
 </defs></svg>
-<div id="workshop">
+<div id="workshop" class="loading">
   <header class="topbar">
     <div class="brand"><svg aria-hidden="true"><use href="#sigil"/></svg><h1>The Watchmaker’s Riddle</h1></div>
     <div class="top-actions">
@@ -67,6 +66,10 @@
             <img alt="" src="materials/letter.webp" draggable="false">
             <span id="note-label">A note tied to the parcel</span>
           </button>
+          <div id="pinned-note" hidden>
+            <p id="pinned-text"></p>
+            <button id="unpin" class="action">Unpin</button>
+          </div>
         </div>
         <div class="workshop-sketch" aria-hidden="true"></div>
       </aside>
@@ -78,12 +81,17 @@
         <canvas id="scene" aria-hidden="true"></canvas>
       </div>
       <div class="film"></div>
-      <p class="sr-only" id="camera-keys">Use the arrow keys to look around. Press 1 for front, 2 for right, 3 for back, 4 for top, 5 for left, or Home for the workbench. Use plus and minus to zoom.</p>
+      <div id="controls" role="group" aria-label="Controls on the box" aria-describedby="control-help" hidden>
+        <div id="control-list"></div>
+        <p id="control-help">Up and down choose. Enter uses. Left and right turn.</p>
+      </div>
+      <button id="discover" class="action" hidden>Look inside</button>
+      <p class="sr-only" id="camera-keys">Use the arrow keys to look around. Press 1 for front, 2 for right, 3 for back, 4 for top, 5 for left, or Home for the workbench. Use plus and minus to zoom. Press Tab for the controls on the box.</p>
       <p class="sr-only" id="status" role="status"></p>
     </section>
   </main>
   <footer class="bottombar">
-    <div class="inventory">
+    <div class="inventory" hidden>
       <span class="inventory-label">ON THE BENCH</span>
       <span id="bench-key" class="slot"><svg><use href="#key"/></svg><span>Brass key</span></span>
     </div>
@@ -101,21 +109,22 @@
     "./joinery.js": "./joinery.js?v=5",
     "./keepsakes.js": "./keepsakes.js?v=6",
     "./alternate-box.js": "./alternate-box.js?v=7",
-    "./box.js": "./box.js?v=10",
-    "./campaign.js": "./campaign.js?v=7",
+    "./box.js": "./box.js?v=11",
+    "./campaign.js": "./campaign.js?v=8",
     "./candle.js": "./candle.js?v=5",
-    "./chapters.js": "./chapters.js?v=7",
-    "./effects.js": "./effects.js?v=5",
-    "./fittings.js": "./fittings.js?v=8",
-    "./game.js": "./game.js?v=13",
+    "./chapters.js": "./chapters.js?v=8",
+    "./controls.js": "./controls.js?v=1",
+    "./effects.js": "./effects.js?v=6",
+    "./fittings.js": "./fittings.js?v=9",
+    "./game.js": "./game.js?v=14",
     "./inlay.js": "./inlay.js?v=6",
-    "./mechanisms.js": "./mechanisms.js?v=8",
+    "./mechanisms.js": "./mechanisms.js?v=9",
     "./music.js": "./music.js?v=5",
     "./pinch.js": "./pinch.js?v=5",
     "./rain.js": "./rain.js?v=1",
     "./release.js": "./release.js?v=1",
     "./regulator.js": "./regulator.js?v=5",
-    "./workshop.js": "./workshop.js?v=6"
+    "./workshop.js": "./workshop.js?v=7"
   }
 }
 </script>

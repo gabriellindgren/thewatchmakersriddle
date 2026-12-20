@@ -5,14 +5,15 @@ export const storageKey='hollow-lock-campaign-v3';
 export const newPuzzle=()=>({dials:[0,0,0],seal:0,slide:0,inserted:false,rubbing:false,key:false,open:false,trail:0,turn:0,mechanism:mechanismState()});
 export const newCampaign=()=>({current:0,levels:[newPuzzle()]});
 
-function puzzleData(puzzle,chapter){
+// Earlier versions recorded up to seven drawer stops and four key turns.
+function puzzleData(puzzle){
   return puzzle && [0,1,2,3].includes(puzzle.seal) &&
     [0,1,2,3].includes(puzzle.slide) &&
     Array.isArray(puzzle.dials) && puzzle.dials.length===3 && puzzle.dials.every(n=>[0,1,2,3].includes(n)) &&
     typeof puzzle.key==='boolean' && typeof puzzle.open==='boolean' && puzzle.open===(puzzle.seal===3) &&
     (!puzzle.key||puzzle.seal>=2) && (!puzzle.open||puzzle.key) &&
-    Number.isInteger(puzzle.trail) && puzzle.trail>=0 && puzzle.trail<=chapter.path.length &&
-    Number.isInteger(puzzle.turn) && puzzle.turn>=0 && puzzle.turn<=(chapter.heart?.length??0);
+    Number.isInteger(puzzle.trail) && puzzle.trail>=0 && puzzle.trail<=7 &&
+    Number.isInteger(puzzle.turn) && puzzle.turn>=0 && puzzle.turn<=4;
 }
 
 function validMechanism(value){
@@ -23,7 +24,7 @@ function validMechanism(value){
 function validCampaign(campaign){
   return campaign&&Array.isArray(campaign.levels)&&campaign.levels.length>0&&campaign.levels.length<=chapters.length&&
     Number.isInteger(campaign.current)&&campaign.current>=0&&campaign.current<campaign.levels.length&&
-    campaign.levels.every((puzzle,i)=>puzzleData(puzzle,chapters[i]));
+    campaign.levels.every(puzzleData);
 }
 export function readCampaign(storage){
   try{
@@ -62,7 +63,7 @@ export function readCampaign(storage){
     const old=JSON.parse(storage.getItem('hollow-lock-save-v1'));
     if(old){
       const imported={...newPuzzle(),dials:old.dials,seal:old.seal,slide:old.slide,key:old.key,open:old.open,trail:old.seal>=2?1:0};
-      if(puzzleData(imported,chapters[0]))return {current:0,levels:[imported]};
+      if(puzzleData(imported))return {current:0,levels:[imported]};
     }
   }catch{}
   return newCampaign();
@@ -88,7 +89,7 @@ export function releaseRear(campaign){
 
 export function dial(state,chapter,index,direction=1){
   if(![1,-1].includes(direction)||state.seal!==0||![0,1,2].includes(index))return false;
-  for(const wheel of [index,...(chapter.links?.[index]??[])])state.dials[wheel]=(state.dials[wheel]+4+direction)%4;
+  state.dials[index]=(state.dials[index]+4+direction)%4;
   if(state.dials.every((value,i)=>value===chapter.dials[i]))state.seal=1;
   return true;
 }
@@ -96,25 +97,11 @@ export function dial(state,chapter,index,direction=1){
 export function move(state,chapter,value){
   if(state.seal!==1||![0,1,2,3].includes(value))return false;
   state.slide=value;
-  if(chapter.simple && value===chapter.path[0]){
+  if(value===chapter.path[0]){
     state.trail=1;
     state.seal=2;
   }
   return true;
-}
-
-export function latch(state,chapter){
-  if(state.seal!==1||chapter.simple)return '';
-  if(state.slide!==chapter.path[state.trail]){
-    state.trail=0;
-    return 'miss';
-  }
-  state.trail++;
-  if(state.trail===chapter.path.length){
-    state.seal=2;
-    return 'release';
-  }
-  return 'click';
 }
 
 export function takeKey(state){
@@ -123,18 +110,9 @@ export function takeKey(state){
   return true;
 }
 
-export function keyTurn(state,chapter,direction){
-  if(!state.key||!state.inserted||state.open)return '';
-  if(chapter.heart){
-    if(!['L','R'].includes(direction))return '';
-    if(direction!==chapter.heart[state.turn]){
-      state.turn=0;
-      return 'miss';
-    }
-    state.turn++;
-    if(state.turn<chapter.heart.length)return 'click';
-  }
+export function keyTurn(state){
+  if(!state.key||!state.inserted||state.open)return false;
   state.seal=3;
   state.open=true;
-  return 'open';
+  return true;
 }
