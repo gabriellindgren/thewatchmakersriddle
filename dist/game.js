@@ -43,6 +43,7 @@ let muted=false;
 let keyBusy=false;
 let demonstrating=false;
 let introPending=false;
+let autoPin=true;
 let insertedAt=0;
 setChapterAppearance(chapter,campaign.current);
 syncBox(state,true);
@@ -311,7 +312,10 @@ function chapterIntro(){
   ],'paper');
 }
 dialog.addEventListener('close',()=>{
-  if(dialog.dataset.kind==='letter')sound('letter-close');
+  if(dialog.dataset.kind==='letter'){
+    sound('letter-close');
+    if(shouldPin())pinNote(true);
+  }
   if(introPending&&!dialog.open){
     introPending=false;
     if(untouched())chapterIntro();
@@ -327,9 +331,15 @@ function pinNote(pinned){
   $('#pinned-text').textContent=pinned?noteText():'';
   $('#case-notes').classList.toggle('has-pin',pinned);
 }
+// A letter already read stays beside the box. Phones have no room to spare for it.
+const shouldPin=()=>autoPin&&Boolean(state.read)&&!state.open&&matchMedia('(min-width:771px)').matches;
 const notePinned=()=>!$('#pinned-note').hidden;
 function letter(){
   sound('letter-open');
+  if(!state.read){
+    state.read=true;
+    persist();
+  }
   displayPanel('',caseDetails[campaign.current].note,[
     ['My dear,','salutation'],
     [noteText(),'hand'],
@@ -337,6 +347,7 @@ function letter(){
     ['Father','signature']
   ],[button(notePinned()?'Unpin':'Pin by the box',()=>{
     const pinned=!notePinned();
+    autoPin=pinned;
     pinNote(pinned);
     if(pinned&&sidebar.inert)sidebarToggle.click();
   })],'letter');
@@ -382,7 +393,7 @@ function loadChapter(index,showStory=false){
   recipe=cases[index];
   hintCounts=[0,0,0];
   demonstrating=false;
-  pinNote(false);
+  pinNote(shouldPin());
   setChapterAppearance(chapter,index);
   syncBox(state,true);
   switchView(state.open?'open':'overview');
@@ -489,7 +500,9 @@ function restart(){
   displayPanel(chapterLabel(),'Reset this puzzle?',[
     ['This returns the current box to its starting position.']
   ],[button('Reset puzzle',closeAnd(()=>{
+    const {read}=state;
     state=campaignRules.newPuzzle();
+    if(read)state.read=true;
     campaign.levels[campaign.current]=state;
     hintCounts=[0,0,0];
     demonstrating=false;
@@ -790,7 +803,7 @@ function privacy(){
   if(first)actions.push(button('Play without saving',()=>chooseSaving(false)));
   else actions.push(button('Erase saved game…',confirmErase));
   displayPanel(first?'WORKSHOP JOURNAL':'PRIVACY',first?'Save your place?':saving==='on'?'Saving is on':'Saving is off',[
-    ['Return to the workshop where you left off. This browser can remember your progress and whether your notes are open.'],
+    ['Return to the workshop where you left off. This browser can remember your progress, which letters you have read and whether your notes are open.'],
     ['Your choice and any saves stay in this browser until cleared. You can change your choice or erase saves under Privacy.']
   ],actions);
   $('#panel-text').classList.add('privacy-text');
@@ -835,11 +848,17 @@ $('#hint').onclick=hint;
 $('#journal').onclick=journal;
 $('#discover').onclick=ending;
 $('#unpin').onclick=()=>{
+  autoPin=false;
   pinNote(false);
   $('#letter').focus();
 };
 $('#restart').onclick=restart;
-dialog.addEventListener('click',event=>{if(event.target===dialog||dialog.dataset.kind==='letter')dialog.close()});
+dialog.addEventListener('click',event=>{
+  // The button that opened this letter is already gone. Its click must not close the page.
+  if(!event.target.isConnected)return;
+  if(event.target===dialog||dialog.dataset.kind==='letter')dialog.close();
+});
+pinNote(shouldPin());
 render();
 if(saving===null){
   introPending=true;

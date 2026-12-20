@@ -268,7 +268,7 @@ assert.ok(restored.levels.every(puzzle=>puzzle.open));
 console.log('Mid-puzzle saves, clock rollover and legacy completed chapters verified');
 
 const older=newCampaign();
-Object.assign(older.levels[0],{seal:3,key:true,open:true,inserted:true,trail:7,turn:4});
+Object.assign(older.levels[0],{seal:3,key:true,open:true,inserted:true,trail:7,turn:4,read:true});
 assert.deepEqual(readCampaign({getItem:()=>JSON.stringify(older)}),older);
 
 // The shown solution must work from a fresh lock and from any muddle a player leaves.
