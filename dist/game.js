@@ -38,7 +38,11 @@ let effects;
 let voice;
 let master;
 let musicBus;
-const sound=(...args)=>effects?.play(...args);
+let sounded=false;
+const sound=(...args)=>{
+  sounded=true;
+  effects?.play(...args);
+};
 let updateScore;
 function syncAudio(){
   const enabled=!muted&&!document.hidden;
@@ -213,6 +217,7 @@ function pullCatch(){
   revealKeepsake();
 }
 function bellowsSound(long,pitch=630){
+  sounded=true;
   if(!audio||muted)return;
   const duration=long?.38:.12;
   const rate=audio.sampleRate;
@@ -918,6 +923,13 @@ function privacy(){
 }
 window.addEventListener('storage',event=>{
   if(event.key===null||event.key===choiceKey&&event.newValue!=='on')saving='off';
+});
+// Buttons click, unless what they did already made a sound of its own.
+document.addEventListener('click',()=>{sounded=false},true);
+document.addEventListener('click',event=>{
+  const pressed=event.target.closest('button');
+  const closesLetter=dialog.dataset.kind==='letter'&&pressed?.matches('.close');
+  if(pressed&&!sounded&&!closesLetter)sound('button');
 });
 $('#privacy').onclick=privacy;
 $('#letter').onclick=letter;

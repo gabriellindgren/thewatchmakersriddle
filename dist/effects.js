@@ -3,7 +3,7 @@ const room={'clock-ticking':.055,'workshop-ambience':.46,candle:.32};
 const actions={
   'dial-turn':.56,'dial-unlock':.28,slider:.26,'drawer-open':1,
   'key-pickup':1.65,'key-insert':.8,'key-turn':.82,'lid-open':.51,
-  'letter-open':.8,'letter-close':.58,'mechanism-fail':.43,discovery:.32
+  'letter-open':.8,'letter-close':.58,'mechanism-fail':.43,discovery:.32,button:.14
 };
 
 export function createEffects(context,output){
@@ -14,14 +14,19 @@ export function createEffects(context,output){
     if(!response.ok)throw Error(name);
     return context.decodeAudioData(await response.arrayBuffer());
   }
-  function play(name,delay=0,volume=1){
-    if(!enabled)return;
-    const token=generation, start=context.currentTime+delay;
+  function clip(name){
     if(!clips.has(name))clips.set(name,load(name).catch(error=>{
       clips.delete(name);
       console.warn('Sound unavailable',name,error);
     }));
-    clips.get(name).then(buffer=>{
+    return clips.get(name);
+  }
+  // A late click feels broken, so have this one ready.
+  clip('button');
+  function play(name,delay=0,volume=1){
+    if(!enabled)return;
+    const token=generation, start=context.currentTime+delay;
+    clip(name).then(buffer=>{
       if(!buffer||token!==generation)return;
       const source=context.createBufferSource(), gain=context.createGain();
       source.buffer=buffer;
