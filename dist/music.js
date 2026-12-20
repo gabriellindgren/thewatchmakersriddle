@@ -7,7 +7,7 @@ const score=[
 ];
 export const trackFor=index=>score[Math.floor(index/3)];
 
-export function createScore(context){
+export function createScore(context,output){
   const players=new Map();
   let selected=null;
   function playerFor(track){
@@ -18,7 +18,7 @@ export function createScore(context){
     media.src=new URL('music/'+track.file+'.mp3',import.meta.url).href;
     const gain=context.createGain();
     gain.gain.value=0;
-    context.createMediaElementSource(media).connect(gain).connect(context.destination);
+    context.createMediaElementSource(media).connect(gain).connect(output);
     const player={media,gain:gain.gain,level:10**((-31-track.lufs)/20)};
     players.set(track,player);
     return player;

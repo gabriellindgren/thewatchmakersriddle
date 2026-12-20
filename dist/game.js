@@ -1,5 +1,6 @@
 import {createEffects} from './effects.js';
 import {createScore} from './music.js';
+import {createVoice} from './voice.js';
 import {createPinchTracker} from './pinch.js';
 import {availableControls} from './controls.js';
 import {cases,collectTile,needsTile,secondaryReady,playMechanism,rearLock,rearUnlocked,solveLock,turnPawl} from './mechanisms.js';
@@ -17,7 +18,10 @@ const status=$('#status');
 
 const choiceKey='watchmaker-saving';
 const notesKey='watchmaker-show-notes';
-const saveKeys=[campaignRules.storageKey,'hollow-lock-campaign-v2','hollow-lock-save-v1',notesKey];
+const volumeKey='watchmaker-volume';
+const readAloudKey='watchmaker-read-aloud';
+const gameKeys=[campaignRules.storageKey,'hollow-lock-campaign-v2','hollow-lock-save-v1'];
+const saveKeys=[...gameKeys,notesKey,volumeKey,readAloudKey];
 let saving=null;
 try{saving=localStorage.getItem(choiceKey)}catch{}
 let campaign=campaignRules.newCampaign();
@@ -31,15 +35,22 @@ let feedback='';
 let hintCounts=[0,0,0];
 let audio=null;
 let effects;
+let voice;
+let master;
+let musicBus;
 const sound=(...args)=>effects?.play(...args);
 let updateScore;
 function syncAudio(){
   const enabled=!muted&&!document.hidden;
   effects?.setEnabled(enabled);
   updateScore?.(campaign.current,enabled);
+  if(!enabled)voice?.pause();
 }
 document.addEventListener('visibilitychange',syncAudio);
 let muted=false;
+let volume=1;
+let readAloud=true;
+let letterVoice=null;
 let keyBusy=false;
 let demonstrating=false;
 let introPending=false;
@@ -214,7 +225,7 @@ function bellowsSound(long,pitch=630){
   const source=audio.createBufferSource();
   const filter=audio.createBiquadFilter();
   filter.type='lowpass';filter.frequency.value=1800;
-  source.buffer=buffer;source.connect(filter).connect(audio.destination);source.start();
+  source.buffer=buffer;source.connect(filter).connect(master);source.start();
 }
 function switchView(next){
   feedback='';
@@ -287,6 +298,7 @@ function finishTurn(){
   revealKeepsake();
 }
 function displayPanel(kicker,title,paragraphs,controls=[],kind='paper'){
+  offerVoice(null);
   $('#panel-text').classList.remove('privacy-text');
   dialog.dataset.kind=kind;
   dialog.scrollTop=0;
@@ -312,6 +324,7 @@ function chapterIntro(){
   ],'paper');
 }
 dialog.addEventListener('close',()=>{
+  if(!dialog.open)offerVoice(null);
   if(dialog.dataset.kind==='letter'){
     sound('letter-close');
     if(shouldPin())pinNote(true);
@@ -351,6 +364,7 @@ function letter(){
     pinNote(pinned);
     if(pinned&&sidebar.inert)sidebarToggle.click();
   })],'letter');
+  offerVoice('note-'+(campaign.current+1));
 }
 function engraving(){
   feedback='';state.rubbing=true;persist();render();
@@ -369,6 +383,7 @@ function ending(){
     hasNext?button('Continue to chapter '+chapterNumber(campaign.current+1),()=>loadChapter(campaign.current+1,true),{glyph:'note'}):button('Write the postcard',lastPage,{glyph:'note'}),
     button('Back to the box',()=>dialog.close(),{secondary:true})
   ],'paper');
+  offerVoice('letter-'+(campaign.current+1));
 }
 function lastPage(){
   sound('letter-open');
@@ -383,6 +398,7 @@ function reread(index){
   displayPanel('BOX '+chapterNumber(index),entry.object,[[entry.discovery],[entry.letter,'verse']],[
     button('Back to the journal',journal)
   ]);
+  offerVoice('letter-'+(index+1));
 }
 function loadChapter(index,showStory=false){
   if(!campaignRules.chooseChapter(campaign,index))return;
@@ -520,27 +536,72 @@ function startSound(){
       return;
     }
     audio=new Audio();
-    updateScore=createScore(audio);
-    effects=createEffects(audio);
+    master=audio.createGain();
+    master.gain.value=volume**2;
+    master.connect(audio.destination);
+    musicBus=audio.createGain();
+    musicBus.connect(master);
+    updateScore=createScore(audio,musicBus);
+    effects=createEffects(audio,master);
+    voice=createVoice(audio,master,renderVoice);
   }
   if(audio.state!=='running')audio.resume().catch(()=>{});
   syncAudio();
 }
 function unlockSound(event){
-  if(event.target.closest?.('#audio')||muted)return;
+  if(event.target.closest?.('#mute')||muted)return;
   if(event.type==='pointerdown'&&event.pointerType!=='mouse')return;
   startSound();
   if(audio?.state==='running'){
     for(const type of soundGestures)document.removeEventListener(type,unlockSound,true);
   }
 }
-function toggleSound(){
-  muted=!muted;
+function setMuted(value){
+  muted=value;
+  if(!muted&&!volume)setVolume(.5);
   if(muted)syncAudio();
   else startSound();
-  $('#audio').innerHTML=icon(muted?'muted':'sound');
-  $('#audio').title=muted?'Unmute sound':'Mute sound';
-  $('#audio').setAttribute('aria-label',$('#audio').title);
+  renderVolume();
+}
+function setVolume(value){
+  volume=value;
+  master?.gain.setTargetAtTime(volume**2,audio.currentTime,.02);
+  keepSetting(volumeKey,volume);
+}
+function renderVolume(){
+  const shown=muted?0:Math.round(volume*100);
+  $('#audio use').setAttribute('href',muted?'#muted':'#sound');
+  $('#mute use').setAttribute('href',muted?'#muted':'#sound');
+  $('#mute').title=muted?'Unmute sound':'Mute sound';
+  $('#mute').setAttribute('aria-label',$('#mute').title);
+  $('#volume').value=shown;
+  $('#volume').style.setProperty('--level',shown+'%');
+}
+function showVolume(visible){
+  $('#volume-panel').hidden=!visible;
+  $('#audio').setAttribute('aria-expanded',String(visible));
+}
+// The watchmaker reads his own letters. Autoplay stays quiet while the game is muted.
+function offerVoice(name){
+  letterVoice=name;
+  voice?.select(name);
+  if(name&&readAloud&&!muted)speak(.6);
+  renderVoice();
+}
+function speak(delay=0){
+  if(muted)setMuted(false);
+  else startSound();
+  voice?.select(letterVoice);
+  voice?.play(delay);
+}
+function renderVoice(){
+  const playing=Boolean(voice?.playing);
+  musicBus?.gain.setTargetAtTime(playing?.4:1,audio.currentTime,.3);
+  $('#voice').hidden=!letterVoice||$('#audio').disabled;
+  $('#voice-play use').setAttribute('href',playing?'#pause':'#play');
+  $('#voice-play').title=playing?'Pause reading':'Read aloud';
+  $('#voice-play').setAttribute('aria-label',$('#voice-play').title);
+  $('#voice-auto').textContent='Autoplay '+(readAloud?'on':'off');
 }
 function canUse(hit){
   if(!hit||demonstrating)return false;
@@ -739,18 +800,32 @@ function showSidebar(visible){
   sidebarToggle.setAttribute('aria-label',label);
   sidebarToggle.title=label;
 }
+function keepSetting(key,value){
+  if(saving!=='on')return;
+  try{localStorage.setItem(key,String(value))}catch{storageError()}
+}
+function restoreSound(){
+  try{
+    const level=parseFloat(localStorage.getItem(volumeKey));
+    if(level>=0&&level<=1)setVolume(level);
+    readAloud=localStorage.getItem(readAloudKey)!=='false';
+  }catch{}
+  if(!volume)setMuted(true);
+  renderVolume();
+}
 function restoreNotes(){
   try{showSidebar(localStorage.getItem(notesKey)!=='false')}catch{showSidebar(true)}
 }
-if(saving==='on')restoreNotes();
+if(saving==='on'){
+  restoreNotes();
+  restoreSound();
+}
 else showSidebar(true);
 sidebarToggle.onclick=()=>{
   workbenchLayout.classList.add('notes-motion');
   const visible=sidebar.inert;
   showSidebar(visible);
-  if(saving==='on'){
-    try{localStorage.setItem(notesKey,String(visible))}catch{storageError()}
-  }
+  keepSetting(notesKey,visible);
 };
 function storageError(){
   saving='off';
@@ -767,9 +842,12 @@ function chooseSaving(enabled,restore=false){
     if(restore){
       campaign=campaignRules.readCampaign(localStorage);
       restoreNotes();
+      restoreSound();
       loadChapter(campaign.current);
     }else{
       localStorage.setItem(notesKey,String(!sidebar.inert));
+      localStorage.setItem(volumeKey,String(volume));
+      localStorage.setItem(readAloudKey,String(readAloud));
       persist();
     }
   }catch{storageError()}
@@ -777,7 +855,7 @@ function chooseSaving(enabled,restore=false){
 function enableSaving(){
   if(!unsaved)return chooseSaving(true,true);
   try{
-    if(!saveKeys.slice(0,-1).some(key=>localStorage.getItem(key)!==null))return chooseSaving(true);
+    if(!gameKeys.some(key=>localStorage.getItem(key)!==null))return chooseSaving(true);
   }catch{return storageError()}
   displayPanel('PRIVACY','Which game should you keep?',[
     ['This browser already has a saved game. Replacing it erases the old progress. Resuming it leaves your current game behind.']
@@ -785,7 +863,7 @@ function enableSaving(){
 }
 function confirmErase(){
   displayPanel('PRIVACY','Erase saved game?',[
-    ['This removes the saved game and notes setting from this browser. You can keep playing in this tab with saving off.']
+    ['This removes the saved game and your notes and sound settings from this browser. You can keep playing in this tab with saving off.']
   ],[button('Cancel',privacy),button('Erase saved game',()=>{
     try{
       localStorage.setItem(choiceKey,'off');
@@ -803,7 +881,7 @@ function privacy(){
   if(first)actions.push(button('Play without saving',()=>chooseSaving(false)));
   else actions.push(button('Erase saved game…',confirmErase));
   displayPanel(first?'WORKSHOP JOURNAL':'PRIVACY',first?'Save your place?':saving==='on'?'Saving is on':'Saving is off',[
-    ['Return to the workshop where you left off. This browser can remember your progress, which letters you have read and whether your notes are open.'],
+    ['Return to the workshop where you left off. This browser can remember your progress, which letters you have read, whether your notes are open, the volume and whether letters are read aloud.'],
     ['Your choice and any saves stay in this browser until cleared. You can change your choice or erase saves under Privacy.']
   ],actions);
   $('#panel-text').classList.add('privacy-text');
@@ -827,7 +905,35 @@ window.addEventListener('storage',event=>{
 });
 $('#privacy').onclick=privacy;
 $('#letter').onclick=letter;
-$('#audio').onclick=toggleSound;
+$('#audio').onclick=()=>{
+  const visible=$('#volume-panel').hidden;
+  showVolume(visible);
+  if(visible)$('#volume').focus();
+};
+$('#mute').onclick=()=>setMuted(!muted);
+$('#volume').oninput=event=>{
+  setVolume(event.target.value/100);
+  if(muted!==!volume)setMuted(!volume);
+  else renderVolume();
+};
+document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest?.('.sound'))showVolume(false);
+},true);
+$('.sound').addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||$('#volume-panel').hidden)return;
+  showVolume(false);
+  $('#audio').focus();
+});
+$('#voice-play').onclick=()=>voice?.playing?voice.pause():speak();
+$('#voice-replay').onclick=()=>{
+  speak();
+  voice?.replay();
+};
+$('#voice-auto').onclick=()=>{
+  readAloud=!readAloud;
+  keepSetting(readAloudKey,readAloud);
+  renderVoice();
+};
 // Some browsers require a trusted gesture before starting audible media.
 const soundGestures=['pointerdown','pointerup','keydown','click'];
 for(const type of soundGestures)document.addEventListener(type,unlockSound,true);
@@ -855,7 +961,7 @@ $('#unpin').onclick=()=>{
 $('#restart').onclick=restart;
 dialog.addEventListener('click',event=>{
   // The button that opened this letter is already gone. Its click must not close the page.
-  if(!event.target.isConnected)return;
+  if(!event.target.isConnected||event.target.closest('#voice'))return;
   if(event.target===dialog||dialog.dataset.kind==='letter')dialog.close();
 });
 pinNote(shouldPin());

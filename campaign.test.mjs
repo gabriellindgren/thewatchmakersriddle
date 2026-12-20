@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {statSync} from 'node:fs';
 import {chapters,artifacts} from './dist/chapters.js';
 import {cases,mechanismState,collectTile,playMechanism,footprint,rearLock,rearUnlocked,solveLock,turnPawl} from './dist/mechanisms.js';
 import {availableControls} from './dist/controls.js';
@@ -59,6 +60,10 @@ const positions=unique(range(4),4,(stone,mirror,letter,watch)=>
 const last=verifyClue('tokens',cases[9].solution);
 assert.deepEqual(last.entered.map(id=>positions[id]),range(4));
 console.log('Riddle constraints and lock answers agree');
+chapters.forEach((_,i)=>{
+  for(const kind of ['note','letter'])assert(statSync(new URL('./dist/voice/'+kind+'-'+(i+1)+'.mp3',import.meta.url)).size>1e4);
+});
+console.log('Every letter has a recording');
 
 const campaign=newCampaign();
 const first=campaign.levels[0];

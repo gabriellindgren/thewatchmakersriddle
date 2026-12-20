@@ -314,7 +314,7 @@ dialog[data-kind=paper] .journal-list button:is(:hover,[aria-current]){backgroun
 }
 #panel-text a{color:inherit;text-underline-offset:3px}
 #panel-text.privacy-text p{font-size:1rem;line-height:1.35;margin:.7em 0}
-#panel-text.privacy-text+#panel-actions{margin-top:10px;row-gap:0}
+#panel-text.privacy-text~#panel-actions{margin-top:10px;row-gap:0}
 .privacy-text summary{cursor:pointer;padding:6px 0;font:italic 1rem var(--reading);color:#58361f;text-decoration:underline;text-underline-offset:3px}
 
 /* Translate the workbench without reallocating its WebGL buffer during a slide. */
@@ -398,3 +398,27 @@ dialog[data-kind=letter] .action:hover{color:#93280c;text-shadow:none}
   .has-pin .bench-note img{width:100%}
   .journal-list li:has(.journal-letter) .journal-state{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
+
+.sound{position:relative}
+#volume-panel{
+  position:absolute;top:calc(100% + 12px);right:0;z-index:4;pointer-events:auto;
+  display:flex;align-items:center;gap:8px;padding:7px 18px 7px 8px;
+  border:1px solid #aa7c43;border-radius:26px;background:#1a110bf2;box-shadow:0 3px 10px #090501b8;
+}
+#volume{
+  width:150px;height:36px;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;touch-action:none;
+  --track:linear-gradient(90deg,#dcad6d var(--level,100%),#5b4027 var(--level,100%));
+}
+#volume::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--track)}
+#volume::-moz-range-track{height:4px;border-radius:2px;background:var(--track)}
+#volume::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border:1px solid #694322;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fbe3ae,#b88449 70%)}
+#volume::-moz-range-thumb{width:18px;height:18px;border:1px solid #694322;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fbe3ae,#b88449 70%)}
+#volume:focus-visible{outline:2px solid #e6bb76;outline-offset:2px;border-radius:8px}
+
+#voice{display:flex;align-items:center;gap:8px;margin-top:14px;color:#642c1a}
+#voice>button:not(.action){width:38px;height:38px;display:grid;place-items:center;border:1px solid #8a5a35;border-radius:50%}
+#voice>button:not(.action):hover{background:#693a1617;color:#93280c}
+#voice button:focus-visible{outline-color:#93280c}
+#voice-auto{min-height:38px;white-space:nowrap;font:400 1.25rem/1.15 'Vale Pen',var(--reading)}
+#voice-play svg{width:18px;height:18px}
+dialog[data-kind=letter] #voice{margin:-7% 12% 9%;transform:rotate(-.55deg)}

@@ -4,7 +4,9 @@ A browser puzzle game with ten mechanical boxes in a watchmaker’s workshop. Pl
 
 ## Run
 
-From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Open http://127.0.0.1:8000/ in a browser with WebGL 2. Sound is on by default. If the browser blocks autoplay, playback starts on the first interaction. Muting lasts until the page reloads.
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`. Open http://127.0.0.1:8000/ in a browser with WebGL 2. Sound is on by default. If the browser blocks autoplay, playback starts on the first interaction. The sound button at the top right sets the volume. Muting lasts until the page reloads.
+
+The watchmaker reads his letters aloud when they open. Each letter has buttons to pause, start again and turn autoplay off.
 
 The static files in `dist/` are the editable source. No build, package installation or external asset server is required.
 
@@ -14,7 +16,7 @@ Tab to the box, then Tab again to reach its controls. Up and down choose, Enter 
 
 ## Test
 
-Run `node campaign.test.mjs` with Node.js 22.12 or newer to check riddle constraints, unlock order, saved state, mechanism and keepsake hit detection, shown solutions, control names, drag gestures and repeated control sweeps.
+Run `node campaign.test.mjs` with Node.js 22.12 or newer to check riddle constraints, letter recordings, unlock order, saved state, mechanism and keepsake hit detection, shown solutions, control names, drag gestures and repeated control sweeps.
 
 ## Layout
 
@@ -25,6 +27,7 @@ Run `node campaign.test.mjs` with Node.js 22.12 or newer to check riddle constra
 - `dist/rain.js` draws rain on the workshop window and adds depth to the forest as the camera moves.
 - `dist/joinery.js` builds the case edges and `dist/keepsakes.js` builds the objects inside each box.
 - `dist/materials/`, `dist/workshop.webp` and `dist/type/` contain artwork and fonts. `tools/vale.py` is the optional font generation script.
+- `dist/voice.js` plays the recordings in `dist/voice/`: `note-1.mp3` to `note-10.mp3` for the notes beside the boxes and `letter-1.mp3` to `letter-10.mp3` for the letters inside. They are pre-recorded with a synthetic voice, so a changed letter needs a new recording.
 - `dist/music/` contains four chapter tracks. `dist/sounds/` contains the ambient recordings and interaction effects.
 
 ## Publishing

@@ -22,13 +22,15 @@
 <meta name="twitter:image" content="https://thewatchmakersriddle.com/workshop-card.jpg">
 <meta name="twitter:image:alt" content="The Watchmaker’s Riddle — a walnut puzzle box with three brass dials, a key and a pocket watch on a candlelit bench.">
 <link rel="icon" href="watch-dial.png" sizes="64x64" type="image/png">
-<link rel="stylesheet" href="interface.css?v=11">
+<link rel="stylesheet" href="interface.css?v=12">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="sigil" viewBox="0 0 32 32"><circle cx="16" cy="17" r="11"/><path d="M16 10v7l4 2m-6-15h4m-2 0v2m-8 11h1m14 0h1m-8 7v1"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4m12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></symbol>
 <symbol id="muted" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4m12 0 4 4m0-4-4 4"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/></symbol>
 <symbol id="note" viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6Zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
 <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><path d="m11 11 8 8m-2-2 2-2m-5-1 2-2"/></symbol>
@@ -47,7 +49,13 @@
     <div class="top-actions">
       <button id="sidebar-toggle" class="journal-button" aria-controls="case-notes" aria-expanded="true" aria-label="Hide case notes" title="Hide case notes"><svg><use href="#sidebar"/></svg><span>Notes</span></button>
       <button id="journal" class="journal-button" title="Chapter journal" aria-label="Chapter journal"><svg><use href="#note"/></svg><span>Journal</span></button>
-      <button id="audio" class="icon-button" aria-label="Mute sound" title="Mute sound"><svg><use href="#sound"/></svg></button>
+      <div class="sound">
+        <button id="audio" class="icon-button" aria-label="Volume" title="Volume" aria-expanded="false" aria-controls="volume-panel"><svg><use href="#sound"/></svg></button>
+        <div id="volume-panel" role="group" aria-label="Volume" hidden>
+          <button id="mute" aria-label="Mute sound" title="Mute sound"><svg><use href="#sound"/></svg></button>
+          <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume">
+        </div>
+      </div>
       <button id="fullscreen" class="icon-button" aria-label="Fullscreen" title="Fullscreen"><svg><use href="#full"/></svg></button>
     </div>
   </header>
@@ -102,7 +110,7 @@
     </div>
   </footer>
 </div>
-<dialog id="panel" aria-labelledby="panel-title"><form method="dialog"><button class="icon-button close" aria-label="Close"><svg><use href="#close"/></svg></button></form><p id="panel-kicker" class="eyebrow"></p><h2 id="panel-title"></h2><div id="panel-text"></div><div id="panel-actions"></div></dialog>
+<dialog id="panel" aria-labelledby="panel-title"><form method="dialog"><button class="icon-button close" aria-label="Close"><svg><use href="#close"/></svg></button></form><p id="panel-kicker" class="eyebrow"></p><h2 id="panel-title"></h2><div id="panel-text"></div><div id="voice" role="group" aria-label="Father’s voice" hidden><button type="button" id="voice-play" aria-label="Read aloud" title="Read aloud"><svg><use href="#play"/></svg></button><button type="button" id="voice-replay" aria-label="Start again" title="Start again"><svg><use href="#reset"/></svg></button><button type="button" id="voice-auto" class="action">Autoplay on</button></div><div id="panel-actions"></div></dialog>
 <script type="importmap">
 {
   "imports": {
@@ -114,16 +122,17 @@
     "./candle.js": "./candle.js?v=5",
     "./chapters.js": "./chapters.js?v=8",
     "./controls.js": "./controls.js?v=1",
-    "./effects.js": "./effects.js?v=6",
+    "./effects.js": "./effects.js?v=7",
     "./fittings.js": "./fittings.js?v=9",
-    "./game.js": "./game.js?v=15",
+    "./game.js": "./game.js?v=16",
     "./inlay.js": "./inlay.js?v=6",
     "./mechanisms.js": "./mechanisms.js?v=9",
-    "./music.js": "./music.js?v=5",
+    "./music.js": "./music.js?v=6",
     "./pinch.js": "./pinch.js?v=5",
     "./rain.js": "./rain.js?v=1",
     "./release.js": "./release.js?v=1",
     "./regulator.js": "./regulator.js?v=5",
+    "./voice.js": "./voice.js?v=1",
     "./workshop.js": "./workshop.js?v=7"
   }
 }

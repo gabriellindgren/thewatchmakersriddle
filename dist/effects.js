@@ -6,7 +6,7 @@ const actions={
   'letter-open':.8,'letter-close':.58,'mechanism-fail':.43,discovery:.32
 };
 
-export function createEffects(context){
+export function createEffects(context,output){
   const clips=new Map(), active=new Set();
   let enabled=false, generation=0;
   async function load(name){
@@ -31,7 +31,7 @@ export function createEffects(context){
         gain.gain.setValueAtTime(0,at);
         gain.gain.linearRampToValueAtTime(room[name],at+.45);
       }else gain.gain.value=actions[name]*volume;
-      source.connect(gain).connect(context.destination);
+      source.connect(gain).connect(output);
       const voice={source,gain};
       active.add(voice);
       source.onended=()=>{active.delete(voice);source.disconnect();gain.disconnect()};
