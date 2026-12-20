@@ -21,12 +21,13 @@
 <meta name="twitter:description" content="Your father left ten locked puzzle boxes. Explore his workshop, decipher his letters and uncover a family secret in this 3D browser game.">
 <meta name="twitter:image" content="https://thewatchmakersriddle.com/workshop-card.jpg">
 <meta name="twitter:image:alt" content="The Watchmaker’s Riddle — a walnut puzzle box with three brass dials, a key and a pocket watch on a candlelit bench.">
-<link rel="icon" href="watch-dial.png" sizes="64x64" type="image/png">
-<link rel="stylesheet" href="interface.css?v=12">
+<link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="watch-dial.png?v=2" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="interface.css?v=13">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-<symbol id="sigil" viewBox="0 0 32 32"><circle cx="16" cy="17" r="11"/><path d="M16 10v7l4 2m-6-15h4m-2 0v2m-8 11h1m14 0h1m-8 7v1"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4m12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></symbol>
 <symbol id="muted" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4m12 0 4 4m0-4-4 4"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7Z"/></symbol>
@@ -45,7 +46,7 @@
 </defs></svg>
 <div id="workshop" class="loading">
   <header class="topbar">
-    <div class="brand"><svg aria-hidden="true"><use href="#sigil"/></svg><h1>The Watchmaker’s Riddle</h1></div>
+    <div class="brand"><img src="pocket-watch.png" alt="" width="123" height="144" draggable="false"><h1>The Watchmaker’s Riddle</h1></div>
     <div class="top-actions">
       <button id="sidebar-toggle" class="journal-button" aria-controls="case-notes" aria-expanded="true" aria-label="Hide case notes" title="Hide case notes"><svg><use href="#sidebar"/></svg><span>Notes</span></button>
       <button id="journal" class="journal-button" title="Chapter journal" aria-label="Chapter journal"><svg><use href="#note"/></svg><span>Journal</span></button>

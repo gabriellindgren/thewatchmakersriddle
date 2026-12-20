@@ -16,7 +16,6 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .topbar{top:0;height:var(--header);border-bottom:1px solid var(--edge)}
 .bottombar{bottom:0;height:var(--footer);border-top:1px solid var(--edge);padding-bottom:env(safe-area-inset-bottom)}
 .brand,.top-actions,.inventory,.utility{display:flex;align-items:center;gap:14px}
-.brand svg{height:29px;width:29px;color:var(--brass);stroke-width:1.05}
 .brand h1{font:400 29px/1 var(--display);margin:0;letter-spacing:.012em}
 .top-actions,.inventory,.utility{gap:9px}
 .icon-button,.slot,.utility #hint,.journal-button{height:37px;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--light)}
@@ -60,7 +59,6 @@ dialog .mark-reading{font:400 13px var(--mono);color:var(--brass)}
   :root{--header:54px;--footer:max(46px,calc(42px + env(safe-area-inset-bottom)))}
   .topbar,.bottombar{padding-left:14px;padding-right:14px}
   .brand,.top-actions{gap:6px}
-  .brand svg{width:22px;height:22px}
   .brand h1{font-size:clamp(19px,4.5vw,28px)}
   .icon-button,.slot,.utility #hint,.journal-button{height:35px}
   .icon-button{width:32px}
@@ -247,7 +245,7 @@ dialog[data-kind=letter] #panel-text .signature{font-size:clamp(2rem,9vw,2.9rem)
   color:#efd3a1;font-size:clamp(1.15rem,2.2vw,1.9rem);line-height:1.06;
   text-shadow:0 1px 2px #351803,0 0 16px #0e0502;letter-spacing:.015em;
 }
-.brand svg{height:36px;width:33px;color:#dcad6d}
+.brand img{height:42px;width:auto}
 .top-actions,.utility{gap:12px}
 .top-actions button,#journal,#sidebar-toggle,.utility button,.utility #hint{
   width:40px;height:40px;flex:none;display:grid;place-items:center;
@@ -270,7 +268,7 @@ dialog[data-kind=letter] #panel-text .signature{font-size:clamp(2rem,9vw,2.9rem)
   .inventory{margin:0}
   .topbar,.bottombar{padding-inline:10px}
   .topbar{padding-top:max(9px,env(safe-area-inset-top))}
-  .brand svg{display:none}
+  .brand img{display:none}
   .brand h1{font-size:clamp(.95rem,3.8vw,1.26rem);max-width:48vw;text-wrap:balance}
   .top-actions,.utility{gap:6px}
   .top-actions button,#journal,#sidebar-toggle,.utility button,.utility #hint{width:35px;height:35px}
