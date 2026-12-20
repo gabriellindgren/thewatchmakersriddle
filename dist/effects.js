@@ -3,7 +3,7 @@ const room={'clock-ticking':.055,'workshop-ambience':.46,candle:.32};
 const actions={
   'dial-turn':.56,'dial-unlock':.28,slider:.26,'drawer-open':1,
   'key-pickup':1.65,'key-insert':.8,'key-turn':.82,'lid-open':.51,
-  'letter-open':.8,'letter-close':.58,'mechanism-fail':.43,discovery:.32,button:.14
+  'letter-open':.8,'letter-close':.58,'mechanism-fail':.43,discovery:.32,button:.09
 };
 
 export function createEffects(context,output){
