@@ -516,9 +516,10 @@ function restart(){
   displayPanel(chapterLabel(),'Reset this puzzle?',[
     ['This returns the current box to its starting position.']
   ],[button('Reset puzzle',closeAnd(()=>{
-    const {read}=state;
+    const {read,heard}=state;
     state=campaignRules.newPuzzle();
     if(read)state.read=true;
+    if(heard)state.heard=heard;
     campaign.levels[campaign.current]=state;
     hintCounts=[0,0,0];
     demonstrating=false;
@@ -543,7 +544,7 @@ function startSound(){
     musicBus.connect(master);
     updateScore=createScore(audio,musicBus);
     effects=createEffects(audio,master);
-    voice=createVoice(audio,master,renderVoice);
+    voice=createVoice(audio,master,renderVoice,markHeard);
   }
   if(audio.state!=='running')audio.resume().catch(()=>{});
   syncAudio();
@@ -581,11 +582,26 @@ function showVolume(visible){
   $('#volume-panel').hidden=!visible;
   $('#audio').setAttribute('aria-expanded',String(visible));
 }
-// The watchmaker reads his own letters. Autoplay stays quiet while the game is muted.
+// Each level keeps which of its letters, the note and the one inside, have been heard.
+function heardIn(name){
+  const [kind,number]=name.split('-'),level=campaign.levels[number-1];
+  return {kind,level,heard:Array.isArray(level?.heard)?level.heard:[]};
+}
+function markHeard(name){
+  const {kind,level,heard}=heardIn(name);
+  if(!level||heard.includes(kind))return;
+  level.heard=[...heard,kind];
+  persist();
+}
+function unheard(name){
+  const {kind,heard}=heardIn(name);
+  return !heard.includes(kind);
+}
+// The watchmaker reads each letter by himself once. Autoplay stays quiet while the game is muted.
 function offerVoice(name){
   letterVoice=name;
   voice?.select(name);
-  if(name&&readAloud&&!muted)speak(.6);
+  if(name&&readAloud&&!muted&&unheard(name))speak(.6);
   renderVoice();
 }
 function speak(delay=0){
@@ -881,7 +897,7 @@ function privacy(){
   if(first)actions.push(button('Play without saving',()=>chooseSaving(false)));
   else actions.push(button('Erase saved game…',confirmErase));
   displayPanel(first?'WORKSHOP JOURNAL':'PRIVACY',first?'Save your place?':saving==='on'?'Saving is on':'Saving is off',[
-    ['Return to the workshop where you left off. This browser can remember your progress, which letters you have read, whether your notes are open, the volume and whether letters are read aloud.'],
+    ['Return to the workshop where you left off. This browser can remember your progress, which letters you have read or heard, whether your notes are open, the volume and whether letters autoplay.'],
     ['Your choice and any saves stay in this browser until cleared. You can change your choice or erase saves under Privacy.']
   ],actions);
   $('#panel-text').classList.add('privacy-text');

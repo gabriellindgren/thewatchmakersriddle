@@ -1,5 +1,5 @@
 // One letter is read at a time. Its recording loads when the letter is first played.
-export function createVoice(context,output,onChange){
+export function createVoice(context,output,onChange,onSpeak){
   let name=null,clip=null,request=null,current=null,offset=0;
   async function load(file){
     const response=await fetch(new URL('voice/'+file+'.mp3',import.meta.url));
@@ -28,7 +28,11 @@ export function createVoice(context,output,onChange){
       onChange();
     };
     source.start(startedAt,offset);
-    current={source,gain,startedAt};
+    const reading=current={source,gain,startedAt};
+    // A letter closed before he speaks has not been heard.
+    setTimeout(()=>{
+      if(current===reading&&context.state==='running')onSpeak(name);
+    },delay*1000+50);
   }
   return {
     get playing(){return Boolean(request)},
