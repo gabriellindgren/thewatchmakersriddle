@@ -310,6 +310,14 @@ dialog[data-kind=paper] .journal-list button:is(:hover,[aria-current]){backgroun
   font:italic 1rem var(--reading);text-shadow:0 1px 4px #000;
   text-decoration:underline;text-underline-offset:4px;text-decoration-color:#edce9080;
 }
+.utility .maker{
+  pointer-events:auto;padding:0 6px;color:#edce90;opacity:.55;
+  font:italic .85rem var(--reading);text-shadow:0 1px 4px #000;
+  text-decoration:none;transition:opacity .2s;
+}
+.utility .maker:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+.utility .maker:focus-visible{opacity:1;outline:2px solid #e6bb76;outline-offset:3px}
+@media(max-width:420px){.utility .maker{display:none}}
 #panel-text a{color:inherit;text-underline-offset:3px}
 #panel-text.privacy-text p{font-size:1rem;line-height:1.35;margin:.7em 0}
 #panel-text.privacy-text~#panel-actions{margin-top:10px;row-gap:0}
